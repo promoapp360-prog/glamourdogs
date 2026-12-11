@@ -14,8 +14,8 @@ export default function Admin() {
   useEffect(() => { api<{ admin: boolean }>("/api/admin/session").then((r) => setAdmin(r.admin)).catch(() => setAdmin(false)); }, []);
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute("content", "#2A1F24");
-    return () => meta?.setAttribute("content", "#7A2950");
+    meta?.setAttribute("content", "#2B2233");
+    return () => meta?.setAttribute("content", "#714B8F");
   }, []);
 
   if (admin === null) return <div className="grid min-h-dvh place-items-center text-plum"><Spinner className="h-8 w-8" /></div>;

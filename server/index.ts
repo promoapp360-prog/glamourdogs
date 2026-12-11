@@ -48,8 +48,8 @@ async function main() {
       display: "standalone",
       orientation: "portrait",
       lang: "it",
-      background_color: "#FBF6EF",
-      theme_color: "#7A2950",
+      background_color: "#FBFAFD",
+      theme_color: "#714B8F",
       icons: [
         { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

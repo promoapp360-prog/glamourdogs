@@ -90,7 +90,7 @@ export function CardView({ initial, onLogout }: { initial: CustomerDTO; onLogout
 
       <main className="px-4 space-y-4">
         {/* Tessera */}
-        <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#8E3360] to-plum-dark p-5 text-cream shadow-[0_20px_40px_-20px_rgba(94,31,61,.8)]" aria-labelledby="card-title">
+        <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#8762A6] to-plum-dark p-5 text-cream shadow-[0_20px_40px_-20px_rgba(87,56,114,.8)]" aria-labelledby="card-title">
           <PawIcon className="absolute -right-8 -top-8 h-44 w-44 text-cream/[0.07] rotate-12" />
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">

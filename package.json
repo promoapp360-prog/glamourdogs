@@ -19,8 +19,8 @@
     "icons": "tsx scripts/icons.ts"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/lily-script-one": "^5.3.1",
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
     "drizzle-orm": "^0.45.4",

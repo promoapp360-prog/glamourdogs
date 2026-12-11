@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 export function QrCode({ value, size = 200, label }: { value: string; size?: number; label: string }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
-    QRCode.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#2A1F24", light: "#ffffff" } })
+    QRCode.toString(value, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#2B2233", light: "#ffffff" } })
       .then(setSvg).catch(() => setSvg(""));
   }, [value]);
   return (
