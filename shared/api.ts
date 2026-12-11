@@ -1,0 +1,63 @@
+import { z } from "zod";
+
+export const registerSchema = z.object({
+  phone: z.string().min(6, "Inserisci il numero di telefono"),
+  firstName: z.string().trim().max(60).optional().default(""),
+  lastName: z.string().trim().max(60).optional().default(""),
+  dogName: z.string().trim().max(60).optional().default(""),
+  privacy: z.boolean().optional(),
+});
+
+export const slotSchema = z.object({
+  open: z.string().regex(/^\d{2}:\d{2}$/),
+  close: z.string().regex(/^\d{2}:\d{2}$/),
+});
+
+export const ruleSchema = z.object({
+  auto: z.boolean(),
+  title: z.string().trim().min(1).max(80),
+  text: z.string().trim().min(1).max(500),
+  param: z.number().int().min(0).max(365),
+});
+
+export const settingsUpdateSchema = z.object({
+  businessName: z.string().trim().min(1).max(80),
+  legalName: z.string().trim().max(120),
+  vatNumber: z.string().trim().max(32),
+  address: z.string().trim().max(200),
+  mapsUrl: z.string().trim().max(500),
+  whatsapp: z.string().trim().max(30),
+  instagram: z.string().trim().max(300),
+  facebook: z.string().trim().max(300),
+  tiktok: z.string().trim().max(300),
+  hours: z.array(z.array(slotSchema).max(3)).length(7),
+  stampsRequired: z.number().int().min(3).max(30),
+  rewardDescription: z.string().trim().min(1).max(80),
+  whatsappTemplate: z.string().trim().max(300),
+  logoDataUrl: z.string().max(400_000).refine((s) => s === "" || s.startsWith("data:image/"), "Logo non valido"),
+  rules: z.object({ inactive: ruleSchema, nearReward: ruleSchema, dayBefore: ruleSchema, hoursBefore: ruleSchema }),
+}).partial();
+
+export const customerUpdateSchema = z.object({
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().max(60),
+  dogName: z.string().trim().max(60),
+  phone: z.string().trim().min(6),
+  lastVisitAt: z.string().datetime({ offset: true }).nullable(),
+  nextAppointmentAt: z.string().datetime({ offset: true }).nullable(),
+}).partial();
+
+export const notifySchema = z.object({
+  target: z.enum(["all", "selected"]),
+  customerIds: z.array(z.number().int()).optional().default([]),
+  title: z.string().trim().min(1).max(80),
+  body: z.string().trim().min(1).max(500),
+});
+
+/** Dati pubblici dell'attività esposti al client. */
+export interface PublicSettings {
+  businessName: string; legalName: string; vatNumber: string; address: string; mapsUrl: string;
+  whatsapp: string; instagram: string; facebook: string; tiktok: string;
+  hours: import("./hours").WeekHours; stampsRequired: number; rewardDescription: string;
+  whatsappTemplate: string; logoDataUrl: string;
+}

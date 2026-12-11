@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/nunito";
+
+@theme {
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+  --color-cream: #FBF6EF;
+  --color-sand: #F3EADF;
+  --color-ink: #2A1F24;
+  --color-muted: #6E5F66;
+  --color-plum: #7A2950;
+  --color-plum-dark: #5E1F3D;
+  --color-blush: #F7E4EA;
+  --color-rose: #E3A3B6;
+  --color-gold: #D99B2B;
+  --color-gold-soft: #FBEBC8;
+  --color-wa: #1FAF55;
+  --color-open: #2E7D4F;
+  --color-closed: #C0392B;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+  input, select, textarea { font-size: 16px; } /* evita lo zoom su iOS */
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 min-h-12 font-bold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none;
+}
+@utility btn-primary {
+  @apply btn bg-plum text-cream shadow-[0_6px_20px_-8px_rgba(122,41,80,.7)] hover:bg-plum-dark;
+}
+@utility btn-ghost {
+  @apply btn bg-white/70 text-ink border border-ink/10 hover:bg-white;
+}
+@utility btn-wa {
+  @apply btn bg-wa text-white hover:brightness-95;
+}
+@utility field {
+  @apply block w-full rounded-2xl border border-ink/15 bg-white px-4 min-h-12 text-ink placeholder:text-muted/70 focus:border-plum focus:ring-4 focus:ring-plum/15 outline-none transition;
+}
+@utility label {
+  @apply block text-sm font-bold text-ink/80 mb-1.5;
+}
+@utility card {
+  @apply rounded-3xl bg-white shadow-[0_10px_30px_-18px_rgba(42,31,36,.35)] border border-ink/5;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold;
+}
+
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0.75rem); }
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+@keyframes stamp-in { 0% { transform: scale(.4) rotate(-20deg); opacity: 0 } 70% { transform: scale(1.12) rotate(4deg) } 100% { transform: scale(1) rotate(0); opacity: 1 } }
+.stamp-in { animation: stamp-in .45s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes sheet-up { from { transform: translateY(100%) } to { transform: translateY(0) } }
+.sheet-up { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+.fade-in { animation: fade-in .2s ease both; }
+@media (prefers-reduced-motion: reduce) { .stamp-in, .sheet-up, .fade-in { animation: none; } }

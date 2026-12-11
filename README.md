@@ -1,0 +1,73 @@
+# Fidelity Card digitale – Toelettatura Glamour Dogs
+
+PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Rizzi Debora** (Via Flavia 9, 34148 Trieste – P.IVA 01371540327).
+
+- **Clienti** (`/`): inquadrano il QR in negozio, creano la tessera con nome, cognome, telefono e (facoltativo) nome del cane. Il numero di telefono è la chiave: se esiste già si entra subito. La sessione resta attiva per un anno.
+  Tessera con timbri a zampa, QR personale, campanella notifiche, Web Push, orari con indicatore *Aperto ora / Chiuso* (fuso `Europe/Rome`), mappa, social e pulsante WhatsApp fisso.
+- **Amministratrice** (`/admin`): ricerca clienti, scanner QR da fotocamera, `+1 / −1 / Riscatta premio`, storico movimenti, ultima visita, prossimo appuntamento, notifiche manuali (singolo / gruppo / tutti), 4 regole smart (assenti, vicini al premio, promemoria giorno prima, promemoria poche ore prima) in modalità manuale o automatica senza invii doppi, impostazioni complete dell'attività, logo, QR da stampare.
+
+## Avvio su Replit (3 passaggi)
+
+1. **Import**: su Replit → *Create App* → *Import from GitHub* → `promoapp360-prog/glamourdogs`. Se usi l'Agent, incolla il testo di `REPLIT_AGENT_PROMPT.md`.
+2. **Database**: apri il tool *Database* e crea il PostgreSQL (imposta da solo `DATABASE_URL`).
+3. Premi **Run**. Al primo avvio l'app crea tabelle, impostazioni, chiavi VAPID per le push, segreto di sessione e 5 clienti di esempio.
+
+Area admin: `/admin` – password iniziale **`Promoapp`** (cambiala da *Impostazioni → Password area admin*).
+
+**Pubblicazione**: *Deploy → Autoscale* (build e run sono già in `.replit`). Le notifiche push e la fotocamera funzionano solo in HTTPS, quindi provale sull'URL pubblicato `*.replit.app`.
+
+### Secrets (tutti facoltativi)
+
+| Nome | A cosa serve |
+|---|---|
+| `DATABASE_URL` | Impostato da Replit quando crei il database |
+| `ADMIN_PASSWORD` | Password iniziale admin (default `Promoapp`), letta solo al primo avvio |
+| `SESSION_SECRET` | Firma dei cookie; se manca viene generato e salvato nel DB |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Chiavi Web Push; se mancano vengono generate e salvate nel DB |
+| `CRON_SECRET` | Abilita `POST /api/cron/run` per le regole automatiche (vedi sotto) |
+| `SEED_DEMO` | `false` per non creare i clienti di esempio |
+
+### Regole automatiche e Autoscale
+
+Il server controlla le regole automatiche ogni 10 minuti mentre è acceso. Con il deploy **Autoscale** il servizio va in pausa quando nessuno lo usa, quindi per avvisi puntuali:
+imposta `CRON_SECRET` e crea un richiamo gratuito (es. cron-job.org) ogni 10–15 minuti verso
+`https://TUO-APP.replit.app/api/cron/run?key=IL_TUO_CRON_SECRET` (metodo POST o GET).
+Ogni cliente riceve un solo avviso per evento (stesso appuntamento, stessa assenza, stesso ciclo di tessera).
+
+## Sviluppo locale
+
+```bash
+npm install
+cp .env.example .env   # imposta DATABASE_URL
+npm run dev            # http://localhost:5000
+```
+
+| Comando | Cosa fa |
+|---|---|
+| `npm run dev` | Server Express + Vite (una sola porta, 5000) |
+| `npm run build` | Build client (`dist/public`) + server (`dist/index.js`) |
+| `npm run start` | Avvio produzione |
+| `npm run db:push` | Applica le migrazioni (eseguite comunque in automatico all'avvio) |
+| `npm run seed` | Crea impostazioni e clienti demo se il DB è vuoto |
+| `npm run check` | Controllo TypeScript |
+| `npm test` | Test unitari (telefono, orari, ora legale, variabili) |
+| `npx tsx tests/api.e2e.ts` | Test end-to-end dell'API su un server avviato (`BASE_URL`, `ADMIN_PIN`) |
+| `npm run db:generate` | Genera una nuova migrazione dopo aver modificato `shared/schema.ts` |
+
+## Struttura
+
+```
+client/   React + Vite + Tailwind (PWA: public/sw.js, icone)
+server/   Express: routes, sessioni (PostgreSQL), push, motore regole, seed
+shared/   schema Drizzle, validazioni zod, orari/fuso, telefono, template messaggi
+migrations/  SQL generato da drizzle-kit, applicato all'avvio
+```
+
+## Note di sicurezza
+
+- Il numero di telefono funge da password come richiesto: comodo per i clienti, ma chi conosce il numero di un cliente può vederne la tessera (solo lettura, nessun dato sensibile oltre nome e timbri). Le modifiche ai punti sono possibili solo dall'area admin. L'accesso ha un limite di tentativi.
+- Password admin salvata come hash bcrypt. Cookie `httpOnly`, `secure` in produzione.
+- L'informativa privacy (`/privacy`) è un testo base: va verificata dal titolare.
+- Clienti demo: cognome "Demo", numeri fittizi `+39 333 000 00xx`. Eliminali dall'area admin prima dell'uso reale (oppure avvia con `SEED_DEMO=false`).
+
+Realizzato da [PromoApp](https://promoapp.it).

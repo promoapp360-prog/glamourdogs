@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "wouter";
+import { ArrowLeft, CalendarClock, Gift, Minus, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { api, type CustomerDTO, type NotificationDTO, type TransactionDTO } from "@/lib/api";
+import { useSettings } from "@/lib/settings";
+import { isoToLocalInput, timeAgo, waLink } from "@/lib/format";
+import { formatPhone } from "@shared/phone";
+import { formatRomeDateTime, romeWallTimeToDate } from "@shared/hours";
+import { renderTemplate } from "@shared/rules";
+import { StampGrid } from "@/components/StampCard";
+import { Sheet, Spinner, toast } from "@/components/ui";
+import { WhatsAppIcon } from "@/components/icons";
+import { ChannelBadge } from "./shared";
+
+interface Detail { customer: CustomerDTO; transactions: TransactionDTO[]; notifications: NotificationDTO[]; pushDevices: number }
+
+const localToIso = (v: string) => {
+  if (!v) return null;
+  const [d, t] = v.split("T");
+  return romeWallTimeToDate(d, t).toISOString();
+};
+
+const TX_LABEL: Record<string, string> = { add: "Timbro aggiunto", remove: "Timbro tolto", redeem: "Premio riscattato" };
+
+export default function CustomerDetail() {
+  const { id } = useParams<{ id: string }>();
+  const [, navigate] = useLocation();
+  const { settings } = useSettings();
+  const [d, setD] = useState<Detail | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [appt, setAppt] = useState("");
+  const [visit, setVisit] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
+  const [msgOpen, setMsgOpen] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api<Detail>(`/api/admin/customers/${id}`);
+      setD(r);
+      setAppt(isoToLocalInput(r.customer.nextAppointmentAt));
+      setVisit(isoToLocalInput(r.customer.lastVisitAt));
+    } catch (e: any) { toast(e.message, "err"); navigate("/"); }
+  }, [id, navigate]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!d || !settings) return <div className="grid py-24 place-items-center text-plum"><Spinner className="h-8 w-8" /></div>;
+  const c = d.customer;
+  const total = settings.stampsRequired;
+
+  async function points(action: "add" | "remove" | "redeem") {
+    if (action === "redeem" && !confirm(`Confermi il riscatto del premio "${settings!.rewardDescription}" per ${c.firstName}? Verranno scalati ${total} timbri.`)) return;
+    setBusy(action);
+    try {
+      await api(`/api/admin/customers/${c.id}/points`, { body: { action } });
+      setJustAdded(action === "add");
+      toast(action === "add" ? "+1 timbro ✓" : action === "remove" ? "Timbro tolto" : "Premio riscattato 🎉");
+      await load();
+    } catch (e: any) { toast(e.message, "err"); }
+    finally { setBusy(null); }
+  }
+
+  async function patch(body: Record<string, unknown>, okMsg: string) {
+    setBusy("patch");
+    try { await api(`/api/admin/customers/${c.id}`, { method: "PATCH", body }); toast(okMsg); await load(); }
+    catch (e: any) { toast(e.message, "err"); }
+    finally { setBusy(null); }
+  }
+
+  const ctx = {
+    firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points, stampsRequired: total,
+    reward: settings.rewardDescription, businessName: settings.businessName, nextAppointmentAt: c.nextAppointmentAt,
+  };
+  const apptWa = renderTemplate(
+    c.nextAppointmentAt && new Date(c.nextAppointmentAt) > new Date()
+      ? "Ciao {nome}, ti confermiamo l'appuntamento di {data_appuntamento} alle {ora_appuntamento} per {cane}. A presto! 🐾"
+      : c.points >= total
+        ? "Ciao {nome}! La tua tessera {attivita} è completa: il tuo {premio} ti aspetta. 🎁"
+        : "Ciao {nome}! Hai {punti} timbri sulla tua tessera {attivita}: ti mancano {mancanti} timbri al {premio}. 🐾",
+    ctx,
+  );
+
+  return (
+    <div className="px-4 pt-3 space-y-4">
+      <Link href="/" className="inline-flex items-center gap-1.5 font-bold text-plum min-h-11"><ArrowLeft className="h-5 w-5" /> Clienti</Link>
+
+      <section className="card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-semibold leading-tight">{c.firstName} {c.lastName}</h1>
+            {c.dogName && <p className="text-muted font-bold">🐾 {c.dogName}</p>}
+            <a href={`tel:${c.phone}`} className="text-plum font-bold tabular-nums">{formatPhone(c.phone)}</a>
+          </div>
+          <button onClick={() => setEditOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sand" aria-label="Modifica dati"><Pencil className="h-5 w-5" /></button>
+        </div>
+        <div className="mt-2"><ChannelBadge hasPush={d.pushDevices > 0} /></div>
+
+        <div className="mt-4 rounded-3xl bg-plum p-4">
+          <StampGrid points={c.points} total={total} animateLast={justAdded} />
+          <p className="mt-3 text-center font-bold text-cream">
+            {c.points >= total ? `🎁 Premio pronto: ${settings.rewardDescription}` : `${c.points} / ${total} timbri · mancano ${total - c.points}`}
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-[1fr_2fr] gap-2">
+          <button className="btn-ghost min-h-14" onClick={() => points("remove")} disabled={!!busy || c.points <= 0} aria-label="Togli un timbro">
+            {busy === "remove" ? <Spinner className="h-5 w-5" /> : <><Minus className="h-5 w-5" /> 1</>}
+          </button>
+          <button className="btn-primary min-h-14 text-lg" onClick={() => points("add")} disabled={!!busy}>
+            {busy === "add" ? <Spinner className="h-5 w-5" /> : <><Plus className="h-6 w-6" /> 1 Punto</>}
+          </button>
+        </div>
+        <button className={`btn mt-2 w-full min-h-14 ${c.points >= total ? "bg-gold text-white" : "bg-sand text-muted"}`} onClick={() => points("redeem")} disabled={!!busy || c.points < total}>
+          <Gift className="h-5 w-5" /> Riscatta premio
+        </button>
+      </section>
+
+      {/* Appuntamento e visita */}
+      <section className="card p-5 space-y-4">
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><CalendarClock className="h-5 w-5 text-plum" /> Appuntamento</h2>
+        <div>
+          <label className="label" htmlFor="appt">Prossimo appuntamento</label>
+          <input id="appt" type="datetime-local" className="field" value={appt} onChange={(e) => setAppt(e.target.value)} />
+          <div className="mt-2 flex gap-2">
+            <button className="btn-primary flex-1" disabled={busy === "patch" || appt === isoToLocalInput(c.nextAppointmentAt)}
+              onClick={() => patch({ nextAppointmentAt: localToIso(appt) }, "Appuntamento salvato ✓")}>Salva</button>
+            {c.nextAppointmentAt && <button className="btn-ghost" onClick={() => patch({ nextAppointmentAt: null }, "Appuntamento rimosso")}>Rimuovi</button>}
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="visit">Ultima visita</label>
+          <input id="visit" type="datetime-local" className="field" value={visit} onChange={(e) => setVisit(e.target.value)} />
+          {visit !== isoToLocalInput(c.lastVisitAt) && (
+            <button className="btn-ghost mt-2 w-full" onClick={() => patch({ lastVisitAt: localToIso(visit) }, "Ultima visita aggiornata ✓")}>Salva ultima visita</button>
+          )}
+          <p className="mt-1.5 text-xs text-muted">Si aggiorna da sola ogni volta che aggiungi un timbro.</p>
+        </div>
+      </section>
+
+      {/* Contatto */}
+      <section className="grid grid-cols-2 gap-2">
+        <button className="btn-ghost min-h-14" onClick={() => setMsgOpen(true)}><Send className="h-5 w-5" /> Notifica</button>
+        <a className="btn-wa min-h-14" href={waLink(c.phone, apptWa)} target="_blank" rel="noopener"><WhatsAppIcon className="h-5 w-5" /> WhatsApp</a>
+      </section>
+
+      {/* Storico */}
+      <section className="card p-5">
+        <h2 className="font-display text-lg font-semibold">Storico punti</h2>
+        {d.transactions.length === 0 ? <p className="mt-2 text-sm text-muted">Nessun movimento.</p> : (
+          <ul className="mt-2 divide-y divide-ink/5">
+            {d.transactions.map((t) => (
+              <li key={t.id} className="flex items-center justify-between py-2.5 text-sm">
+                <span><b className={t.type === "redeem" ? "text-gold" : t.delta > 0 ? "text-open" : "text-closed"}>{t.delta > 0 ? `+${t.delta}` : t.delta}</b> · {TX_LABEL[t.type]}</span>
+                <span className="text-muted tabular-nums">{formatRomeDateTime(t.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card p-5">
+        <h2 className="font-display text-lg font-semibold">Avvisi inviati</h2>
+        {d.notifications.length === 0 ? <p className="mt-2 text-sm text-muted">Nessun avviso.</p> : (
+          <ul className="mt-2 space-y-2">
+            {d.notifications.map((n) => (
+              <li key={n.id} className="rounded-2xl bg-sand/60 p-3 text-sm">
+                <div className="flex justify-between gap-2"><b>{n.title}</b><span className="shrink-0 text-xs text-muted">{timeAgo(n.createdAt)}</span></div>
+                <p className="text-ink/80">{n.body}</p>
+                <p className="mt-1 text-xs text-muted">{n.pushSent ? "Push consegnata" : "Solo in-app"} · {n.readAt ? "Letto" : "Non letto"}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <button className="mx-auto flex items-center gap-2 py-3 text-sm font-bold text-closed" onClick={async () => {
+        if (!confirm(`Eliminare definitivamente la tessera di ${c.firstName} ${c.lastName}? L'operazione non si può annullare.`)) return;
+        await api(`/api/admin/customers/${c.id}`, { method: "DELETE" });
+        toast("Cliente eliminato");
+        navigate("/");
+      }}><Trash2 className="h-4 w-4" /> Elimina cliente</button>
+
+      <EditSheet open={editOpen} customer={c} onClose={() => setEditOpen(false)} onSave={async (body) => { await patch(body, "Dati aggiornati ✓"); setEditOpen(false); }} />
+      <MessageSheet open={msgOpen} customer={c} hasPush={d.pushDevices > 0} onClose={() => setMsgOpen(false)} onSent={load} />
+    </div>
+  );
+}
+
+function EditSheet({ open, customer, onClose, onSave }: { open: boolean; customer: CustomerDTO; onClose: () => void; onSave: (b: Record<string, string>) => void }) {
+  const [f, setF] = useState({ firstName: "", lastName: "", phone: "", dogName: "" });
+  useEffect(() => { if (open) setF({ firstName: customer.firstName, lastName: customer.lastName, phone: customer.phone, dogName: customer.dogName }); }, [open, customer]);
+  return (
+    <Sheet open={open} onClose={onClose} title="Modifica cliente">
+      <form className="space-y-3 pb-2" onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
+        {(["firstName", "lastName", "phone", "dogName"] as const).map((k) => (
+          <div key={k}>
+            <label className="label" htmlFor={`e-${k}`}>{{ firstName: "Nome", lastName: "Cognome", phone: "Telefono", dogName: "Nome del cane" }[k]}</label>
+            <input id={`e-${k}`} className="field" value={f[k]} type={k === "phone" ? "tel" : "text"} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+          </div>
+        ))}
+        <button className="btn-primary w-full">Salva</button>
+      </form>
+    </Sheet>
+  );
+}
+
+function MessageSheet({ open, customer, hasPush, onClose, onSent }: { open: boolean; customer: CustomerDTO; hasPush: boolean; onClose: () => void; onSent: () => void }) {
+  const [title, setTitle] = useState("Un messaggio per te 🐾");
+  const [body, setBody] = useState("Ciao {nome}, ");
+  const [busy, setBusy] = useState(false);
+  const { settings } = useSettings();
+  const preview = settings ? renderTemplate(body, {
+    firstName: customer.firstName, lastName: customer.lastName, dogName: customer.dogName, points: customer.points,
+    stampsRequired: settings.stampsRequired, reward: settings.rewardDescription, businessName: settings.businessName,
+    nextAppointmentAt: customer.nextAppointmentAt,
+  }) : body;
+  return (
+    <Sheet open={open} onClose={onClose} title={`Avviso a ${customer.firstName}`}>
+      <div className="space-y-3 pb-2">
+        <div><label className="label" htmlFor="m-title">Titolo</label><input id="m-title" className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+        <div><label className="label" htmlFor="m-body">Messaggio</label><textarea id="m-body" rows={4} className="field py-3" value={body} onChange={(e) => setBody(e.target.value)} /></div>
+        <p className="rounded-2xl bg-sand p-3 text-sm"><b>Anteprima:</b> {preview}</p>
+        <button className="btn-primary w-full" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try {
+            const r = await api<{ pushDelivered: number }>("/api/admin/notify", { body: { target: "selected", customerIds: [customer.id], title, body } });
+            toast(r.pushDelivered ? "Inviato: campanella + push ✓" : "Inviato nella campanella ✓");
+            onSent(); onClose();
+          } catch (e: any) { toast(e.message, "err"); } finally { setBusy(false); }
+        }}><Send className="h-5 w-5" /> Invia {hasPush ? "push + in-app" : "in-app"}</button>
+        <a className="btn-wa w-full" href={waLink(customer.phone, preview)} target="_blank" rel="noopener"><WhatsAppIcon className="h-5 w-5" /> Invia su WhatsApp</a>
+      </div>
+    </Sheet>
+  );
+}

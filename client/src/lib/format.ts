@@ -1,0 +1,32 @@
+import { waDigits } from "@shared/phone";
+
+export function waLink(phone: string, text: string) {
+  return `https://wa.me/${waDigits(phone)}?text=${encodeURIComponent(text)}`;
+}
+
+export function relativeDays(iso: string | null): string {
+  if (!iso) return "mai";
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "oggi";
+  if (days === 1) return "ieri";
+  return `${days} giorni fa`;
+}
+
+export function timeAgo(iso: string): string {
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (m < 1) return "adesso";
+  if (m < 60) return `${m} min fa`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h fa`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "ieri" : `${d} giorni fa`;
+}
+
+/** Converte ISO -> valore per <input type="datetime-local"> in ora italiana */
+export function isoToLocalInput(iso: string | null): string {
+  if (!iso) return "";
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
