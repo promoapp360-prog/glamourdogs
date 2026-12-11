@@ -6,6 +6,7 @@ PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Ri
   Popup guidato di installazione (Android: installazione nativa o menu ⋮; iPhone: passaggi Condividi → Aggiungi alla schermata Home; browser di Instagram/Facebook: come aprire in Safari/Chrome) e popup per attivare le notifiche dopo l'installazione.
   Tessera con timbri a zampa, QR personale, campanella notifiche, Web Push, orari con indicatore *Aperto ora / Chiuso* (fuso `Europe/Rome`), mappa, social e pulsante WhatsApp fisso.
 - **Bacheca**: avvisi in evidenza in cima alla tessera (promozioni, chiusure, novità) gestiti da `/admin → Bacheca`: titolo, testo con variabili (`{nome}`, `{cane}`…), colore, date di inizio/fine facoltative, pulsante WhatsApp, ordine, mostra/nascondi e invio come notifica a tutti.
+- **Avvisi al singolo cliente e appuntamenti**: dalla scheda cliente fissi data e ora dell'appuntamento, l'app propone subito la conferma (push + campanella o WhatsApp) e mostra i promemoria (giorno prima / X ore prima, automatici o manuali). Pulsante «Avviso» con messaggi pronti. Testi di promemoria e messaggi pronti si modificano in *Impostazioni → Testi degli avvisi*.
 - **Amministratrice** (`/admin`): ricerca clienti, scanner QR da fotocamera, `+1 / −1 / Riscatta premio`, storico movimenti, ultima visita, prossimo appuntamento, notifiche manuali (singolo / gruppo / tutti), 4 regole smart (assenti, vicini al premio, promemoria giorno prima, promemoria poche ore prima) in modalità manuale o automatica senza invii doppi, impostazioni complete dell'attività, logo, QR da stampare.
 
 ## Avvio su Replit
@@ -19,7 +20,7 @@ PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Ri
 
 Area admin: `/admin` (link **Area gestionale** in fondo a ogni pagina) – password **`Promoapp`**. Per vederla e cambiarla dai Secrets di Replit aggiungi il Secret `ADMIN_PASSWORD`: a ogni modifica del Secret la password viene aggiornata al riavvio. Si può cambiare anche da *Impostazioni → Password area admin* (resta valida finché non modifichi il Secret).
 
-**Pubblicazione:** *Deploy → Autoscale → Deploy* (comandi già configurati in `.replit`). Notifiche push, installazione e fotocamera funzionano solo sull'indirizzo pubblicato `https://…replit.app`: è quello da mettere nel QR del negozio (*Impostazioni → QR code del negozio* lo genera da solo).
+**Pubblicazione:** *Deploy → Autoscale → Deploy* (comandi già configurati in `.replit`). Poi collega il dominio **glamourdogs.promoapp.it** in *Deploy → Settings → Link a domain* (record DNS indicati da Replit). Il QR del negozio e quello delle tessere puntano sempre a `https://glamourdogs.promoapp.it`, mai all'indirizzo Replit. Notifiche push, installazione e fotocamera funzionano solo in HTTPS sul dominio pubblicato.
 
 ### Secrets (tutti facoltativi)
 
@@ -31,12 +32,13 @@ Area admin: `/admin` (link **Area gestionale** in fondo a ogni pagina) – passw
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Chiavi Web Push; se mancano vengono generate e salvate nel DB |
 | `CRON_SECRET` | Abilita `POST /api/cron/run` per le regole automatiche (vedi sotto) |
 | `SEED_DEMO` | `false` per non creare i clienti di esempio |
+| `PUBLIC_URL` | Indirizzo stampato nei QR code (default `https://glamourdogs.promoapp.it`) |
 
 ### Regole automatiche e Autoscale
 
 Il server controlla le regole automatiche ogni 10 minuti mentre è acceso. Con il deploy **Autoscale** il servizio va in pausa quando nessuno lo usa, quindi per avvisi puntuali:
 imposta `CRON_SECRET` e crea un richiamo gratuito (es. cron-job.org) ogni 10–15 minuti verso
-`https://TUO-APP.replit.app/api/cron/run?key=IL_TUO_CRON_SECRET` (metodo POST o GET).
+`https://glamourdogs.promoapp.it/api/cron/run?key=IL_TUO_CRON_SECRET` (metodo POST o GET).
 Ogni cliente riceve un solo avviso per evento (stesso appuntamento, stessa assenza, stesso ciclo di tessera).
 
 ## Sviluppo locale

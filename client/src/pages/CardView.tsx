@@ -86,7 +86,7 @@ export function CardView({ initial, onLogout, justJoined = false }: { initial: C
 
   if (!settings) return null;
   const c = me.customer;
-  const qrValue = `${location.origin}/admin/c/${c.qrToken}`;
+  const qrValue = `${settings.publicUrl || location.origin}/admin/c/${c.qrToken}`;
   const waText = renderTemplate(settings.whatsappTemplate || "Ciao! Vorrei prenotare un appuntamento.", {
     firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points,
     stampsRequired: settings.stampsRequired, reward: settings.rewardDescription, businessName: settings.businessName,

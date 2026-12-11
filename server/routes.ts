@@ -311,14 +311,14 @@ admin.post("/customers/:id/points", async (req, res) => {
 
 admin.get("/settings", async (_req, res) => {
   const s = await getSettings();
-  res.json({ ...toPublic(s), rules: s.rules, cronConfigured: !!process.env.CRON_SECRET });
+  res.json({ ...toPublic(s), rules: s.rules, templates: s.templates ?? [], cronConfigured: !!process.env.CRON_SECRET });
 });
 
 admin.put("/settings", async (req, res) => {
   const parsed = settingsUpdateSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, "Controlla i campi: " + parsed.error.issues.map((i) => i.path.join(".")).join(", "));
   const s = await updateSettings(parsed.data);
-  res.json({ ...toPublic(s), rules: s.rules });
+  res.json({ ...toPublic(s), rules: s.rules, templates: s.templates ?? [] });
 });
 
 admin.post("/pin", async (req, res) => {

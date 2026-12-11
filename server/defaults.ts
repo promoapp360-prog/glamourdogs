@@ -1,5 +1,5 @@
 import type { WeekHours } from "@shared/hours";
-import { DEFAULT_RULES } from "@shared/rules";
+import { DEFAULT_RULES, DEFAULT_TEMPLATES } from "@shared/rules";
 
 // Dati reali dell'attività (fonte: sito ufficiale, Google Maps, registro imprese).
 // Tutto modificabile dall'area /admin > Impostazioni.
@@ -32,4 +32,5 @@ export const DEFAULT_SETTINGS = {
   logoDataUrl: "",
   adminPinHash: "",
   rules: DEFAULT_RULES,
+  templates: DEFAULT_TEMPLATES,
 };

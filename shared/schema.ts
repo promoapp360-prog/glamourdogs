@@ -2,7 +2,7 @@ import {
   pgTable, serial, integer, text, varchar, timestamp, jsonb, uniqueIndex, index,
 } from "drizzle-orm/pg-core";
 import type { WeekHours } from "./hours";
-import type { RulesConfig } from "./rules";
+import type { MessageTemplate, RulesConfig } from "./rules";
 
 /** Impostazioni dell'attività: una sola riga (id = 1). */
 export const settings = pgTable("settings", {
@@ -23,6 +23,7 @@ export const settings = pgTable("settings", {
   logoDataUrl: text("logo_data_url").notNull().default(""),
   adminPinHash: text("admin_pin_hash").notNull().default(""),
   rules: jsonb("rules").$type<RulesConfig>().notNull(),
+  templates: jsonb("templates").$type<MessageTemplate[]>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

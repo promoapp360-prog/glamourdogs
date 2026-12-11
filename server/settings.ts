@@ -5,12 +5,15 @@ import { db } from "./db";
 import { appKv, settings, type Settings } from "@shared/schema";
 import type { PublicSettings } from "@shared/api";
 import { DEFAULT_SETTINGS } from "./defaults";
-import { DEFAULT_RULES, RULE_IDS, type RulesConfig } from "@shared/rules";
+import { DEFAULT_RULES, DEFAULT_TEMPLATES, RULE_IDS, type RulesConfig } from "@shared/rules";
 
 let cache: Settings | null = null;
 
 /** Password iniziale dell'area /admin se non è impostato ADMIN_PASSWORD nei Secrets. */
 export const DEFAULT_ADMIN_PASSWORD = "Promoapp";
+
+/** Dominio pubblico dell'app: è l'indirizzo stampato nei QR code (mai quello di Replit). */
+export const PUBLIC_URL = (process.env.PUBLIC_URL || "https://glamourdogs.promoapp.it").replace(/\/+$/, "");
 
 export async function ensureSettings(): Promise<Settings> {
   const [row] = await db.select().from(settings).where(eq(settings.id, 1));
@@ -20,6 +23,9 @@ export async function ensureSettings(): Promise<Settings> {
     let current = row;
     if (RULE_IDS.some((id) => !row.rules?.[id])) {
       [current] = await db.update(settings).set({ rules }).where(eq(settings.id, 1)).returning();
+    }
+    if (!current.templates) {
+      [current] = await db.update(settings).set({ templates: DEFAULT_TEMPLATES }).where(eq(settings.id, 1)).returning();
     }
     if (!current.adminPinHash) current = await initPin(current);
     current = await syncPasswordSecret(current);
@@ -73,6 +79,6 @@ export function toPublic(s: Settings): PublicSettings {
     businessName: s.businessName, legalName: s.legalName, vatNumber: s.vatNumber, address: s.address,
     mapsUrl: s.mapsUrl, whatsapp: s.whatsapp, instagram: s.instagram, facebook: s.facebook, tiktok: s.tiktok,
     hours: s.hours, stampsRequired: s.stampsRequired, rewardDescription: s.rewardDescription,
-    whatsappTemplate: s.whatsappTemplate, logoDataUrl: s.logoDataUrl,
+    whatsappTemplate: s.whatsappTemplate, logoDataUrl: s.logoDataUrl, publicUrl: PUBLIC_URL,
   };
 }

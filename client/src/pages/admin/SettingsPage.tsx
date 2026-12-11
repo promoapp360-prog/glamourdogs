@@ -5,10 +5,12 @@ import { api } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { DAY_NAMES, type WeekHours } from "@shared/hours";
 import type { PublicSettings } from "@shared/api";
+import type { MessageTemplate, RulesConfig } from "@shared/rules";
+import { AppointmentReminders, TemplatesEditor } from "./MessageTexts";
 import { QrCode } from "@/components/QrCode";
 import { Logo, Spinner, toast } from "@/components/ui";
 
-type Form = Omit<PublicSettings, "hours"> & { hours: WeekHours };
+type Form = Omit<PublicSettings, "hours"> & { hours: WeekHours; rules: RulesConfig; templates: MessageTemplate[] };
 
 /** Ridimensiona l'immagine caricata a max 256px e la converte in data URL */
 function resizeImage(file: File): Promise<string> {
@@ -62,7 +64,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="px-4 pt-4 space-y-4 pb-24">
+    <div className="px-4 pt-4 space-y-4 pb-44">
       <Section title="Attività">
         <div className="flex items-center gap-4">
           <Logo src={f.logoDataUrl} name={f.businessName} size={72} />
@@ -132,10 +134,16 @@ export default function SettingsPage() {
       <Section title="Tessera e premio">
         {text("stampsRequired", "Timbri necessari per il premio", { type: "number", min: 3, max: 30, inputMode: "numeric" })}
         {text("rewardDescription", "Descrizione del premio", {}, "Es. Bagno Omaggio, Taglio unghie gratis…")}
-        <p className="text-xs text-muted">I testi dei 4 messaggi automatici si modificano nella sezione <b>Notifiche</b>.</p>
       </Section>
 
-      <StoreQr />
+      <div className="pt-2">
+        <h2 className="px-1 font-display text-xl font-semibold text-plum">Testi degli avvisi</h2>
+        <p className="px-1 text-sm text-muted">Le parole tra graffe, come {"{nome}"} o {"{ora_appuntamento}"}, vengono sostituite con i dati di ogni cliente.</p>
+      </div>
+      <AppointmentReminders rules={f.rules} onSaved={(rules) => setF((cur) => cur && { ...cur, rules })} />
+      <TemplatesEditor templates={f.templates} onSaved={(templates) => setF((cur) => cur && { ...cur, templates })} />
+
+      <StoreQr publicUrl={f.publicUrl} />
       <PinChange />
 
       <div className="fixed inset-x-0 bottom-[72px] z-30 px-4 pb-3 pt-2 bg-gradient-to-t from-cream to-transparent">
@@ -154,8 +162,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function StoreQr() {
-  const url = location.origin + "/";
+function StoreQr({ publicUrl }: { publicUrl: string }) {
+  const url = (publicUrl || location.origin) + "/";
   return (
     <Section title="QR code del negozio">
       <p className="text-sm text-muted">Stampalo e mettilo in cassa: i clienti lo inquadrano per creare la tessera e installare l'app.</p>

@@ -16,7 +16,7 @@ const resultText = (r: SendRes) =>
   `Inviato a ${r.inApp} ${r.inApp === 1 ? "cliente" : "clienti"} · ${r.pushDelivered} push consegnate${r.pushFailed ? ` · ${r.pushFailed} non riuscite` : ""}`;
 
 /** Inserisce una variabile nel punto del cursore */
-function VarChips({ onPick }: { onPick: (v: string) => void }) {
+export function VarChips({ onPick }: { onPick: (v: string) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5" aria-label="Variabili disponibili">
       {TEMPLATE_VARS.map((v) => (
@@ -26,7 +26,7 @@ function VarChips({ onPick }: { onPick: (v: string) => void }) {
   );
 }
 
-function useInsert(value: string, set: (v: string) => void) {
+export function useInsert(value: string, set: (v: string) => void) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const insert = (v: string) => {
     const el = ref.current;

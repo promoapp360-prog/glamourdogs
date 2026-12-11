@@ -36,6 +36,12 @@ export const settingsUpdateSchema = z.object({
   whatsappTemplate: z.string().trim().max(300),
   logoDataUrl: z.string().max(400_000).refine((s) => s === "" || s.startsWith("data:image/"), "Logo non valido"),
   rules: z.object({ inactive: ruleSchema, nearReward: ruleSchema, dayBefore: ruleSchema, hoursBefore: ruleSchema }),
+  templates: z.array(z.object({
+    id: z.string().trim().min(1).max(40),
+    label: z.string().trim().min(1).max(40),
+    title: z.string().trim().min(1).max(80),
+    text: z.string().trim().min(1).max(500),
+  })).max(20),
 }).partial();
 
 export const customerUpdateSchema = z.object({
@@ -80,4 +86,6 @@ export interface PublicSettings {
   whatsapp: string; instagram: string; facebook: string; tiktok: string;
   hours: import("./hours").WeekHours; stampsRequired: number; rewardDescription: string;
   whatsappTemplate: string; logoDataUrl: string;
+  /** Indirizzo pubblico dell'app (dominio del cliente), usato nei QR code */
+  publicUrl: string;
 }

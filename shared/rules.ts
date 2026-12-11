@@ -70,3 +70,19 @@ export function renderTemplate(tpl: string, c: TemplateContext): string {
   };
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in map ? map[k] : m));
 }
+
+/** Modelli di messaggio pronti, modificabili da Impostazioni e usati nella scheda cliente */
+export interface MessageTemplate { id: string; label: string; title: string; text: string }
+
+export const DEFAULT_TEMPLATES: MessageTemplate[] = [
+  { id: "conferma", label: "Conferma appuntamento", title: "Appuntamento confermato ✓",
+    text: "Ciao {nome}, ti confermiamo l'appuntamento di {data_appuntamento} alle {ora_appuntamento} per {cane}. A presto! 🐾" },
+  { id: "promemoria", label: "Promemoria appuntamento", title: "Promemoria appuntamento",
+    text: "Ciao {nome}, ti ricordiamo l'appuntamento di {data_appuntamento} alle {ora_appuntamento} per {cane}. Ti aspettiamo!" },
+  { id: "spostato", label: "Appuntamento spostato", title: "Appuntamento spostato",
+    text: "Ciao {nome}, il tuo appuntamento è stato spostato a {data_appuntamento} alle {ora_appuntamento}. Per qualsiasi dubbio scrivici!" },
+  { id: "pronto", label: "Cane pronto", title: "{cane} è pronto! 🐶",
+    text: "Ciao {nome}, {cane} è pronto e profumato: puoi passare a prenderlo quando vuoi." },
+  { id: "timbri", label: "Situazione timbri", title: "La tua tessera 🐾",
+    text: "Ciao {nome}! Hai {punti} timbri sulla tua tessera {attivita}: ti mancano {mancanti} timbri al {premio}." },
+];
