@@ -132,6 +132,24 @@ r = await admin.req("/api/admin/settings", { stampsRequired: 1 }, "PUT");
 check("validazione impostazioni (min 3 timbri)", r.status === 400);
 check("logout cliente", (await cust.req("/api/auth/logout", {})).data.ok && (await cust.req("/api/me")).status === 401);
 
+// Bacheca avvisi
+const pub0 = (await anon.req("/api/announcements")).data as any[];
+check("avviso di esempio in bacheca", pub0.some((a) => a.title.includes("compleanno")));
+check("creazione avviso protetta", (await anon.req("/api/admin/announcements", { title: "x" })).status === 401);
+r = await admin.req("/api/admin/announcements", { title: "Sabato chiusi", body: "Ci vediamo lunedì", tone: "verde" });
+check("crea avviso", r.data.id > 0 && r.data.active === true, r.data);
+const annId = r.data.id;
+check("avviso visibile in bacheca", (await anon.req("/api/announcements")).data.some((a: any) => a.id === annId));
+await admin.req(`/api/admin/announcements/${annId}`, { ...r.data, startsOn: "2099-01-01" }, "PUT");
+check("avviso programmato nel futuro non visibile", !(await anon.req("/api/announcements")).data.some((a: any) => a.id === annId));
+await admin.req(`/api/admin/announcements/${annId}`, { ...r.data, endsOn: "2000-01-01" }, "PUT");
+check("avviso scaduto non visibile", !(await anon.req("/api/announcements")).data.some((a: any) => a.id === annId));
+await admin.req(`/api/admin/announcements/${annId}`, { ...r.data, active: false }, "PUT");
+check("avviso nascosto non visibile", !(await anon.req("/api/announcements")).data.some((a: any) => a.id === annId));
+check("date incoerenti rifiutate", (await admin.req(`/api/admin/announcements/${annId}`, { ...r.data, startsOn: "2030-02-01", endsOn: "2030-01-01" }, "PUT")).status === 400);
+await admin.req(`/api/admin/announcements/${annId}`, undefined, "DELETE");
+check("elimina avviso", !(await admin.req("/api/admin/announcements")).data.some((a: any) => a.id === annId));
+
 await admin.req(`/api/admin/customers/${customerId}`, undefined, "DELETE");
 console.log(failures ? `\n${failures} test FALLITI` : "\nTutti i test API superati ✔");
 process.exit(failures ? 1 : 0);

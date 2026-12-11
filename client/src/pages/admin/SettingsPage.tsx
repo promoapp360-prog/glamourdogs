@@ -132,7 +132,7 @@ export default function SettingsPage() {
       <Section title="Tessera e premio">
         {text("stampsRequired", "Timbri necessari per il premio", { type: "number", min: 3, max: 30, inputMode: "numeric" })}
         {text("rewardDescription", "Descrizione del premio", {}, "Es. Bagno Omaggio, Taglio unghie gratis…")}
-        <p className="text-xs text-muted">I testi dei 4 messaggi automatici si modificano nella sezione <b>Avvisi</b>.</p>
+        <p className="text-xs text-muted">I testi dei 4 messaggi automatici si modificano nella sezione <b>Notifiche</b>.</p>
       </Section>
 
       <StoreQr />

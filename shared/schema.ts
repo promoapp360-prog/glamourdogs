@@ -84,6 +84,20 @@ export const ruleDispatches = pgTable("rule_dispatches", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("rule_dispatch_uq").on(t.rule, t.customerId, t.eventKey)]);
 
+/** Bacheca: avvisi in evidenza sulla tessera, gestiti dall'admin. Date in formato YYYY-MM-DD (ora italiana). */
+export const announcements = pgTable("announcements", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  tone: varchar("tone", { length: 16 }).notNull().default("viola"),
+  showWhatsapp: integer("show_whatsapp").notNull().default(0),
+  active: integer("active").notNull().default(1),
+  startsOn: varchar("starts_on", { length: 10 }),
+  endsOn: varchar("ends_on", { length: 10 }),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Chiave/valore di sistema (es. chiavi VAPID generate automaticamente). */
 export const appKv = pgTable("app_kv", {
   key: varchar("key", { length: 64 }).primaryKey(),
@@ -94,3 +108,4 @@ export type Settings = typeof settings.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
+export type Announcement = typeof announcements.$inferSelect;

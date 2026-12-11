@@ -9,6 +9,7 @@ import { StampGrid, ProgressLine } from "@/components/StampCard";
 import { QrCode } from "@/components/QrCode";
 import { InfoSection } from "@/components/InfoSection";
 import { InstallBanner, PushBanner } from "@/components/Banners";
+import { AnnouncementsBoard } from "@/components/Announcements";
 import { Footer, Logo, PawIcon, Sheet, toast } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
 
@@ -89,6 +90,8 @@ export function CardView({ initial, onLogout }: { initial: CustomerDTO; onLogout
       </header>
 
       <main className="px-4 space-y-4">
+        <AnnouncementsBoard settings={settings} customer={c} />
+
         {/* Tessera */}
         <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#8762A6] to-plum-dark p-5 text-cream shadow-[0_20px_40px_-20px_rgba(87,56,114,.8)]" aria-labelledby="card-title">
           <PawIcon className="absolute -right-8 -top-8 h-44 w-44 text-cream/[0.07] rotate-12" />

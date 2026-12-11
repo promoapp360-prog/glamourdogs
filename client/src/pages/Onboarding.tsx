@@ -5,6 +5,7 @@ import { useSettings } from "@/lib/settings";
 import { InstallBanner } from "@/components/Banners";
 import { Footer, Logo, PawIcon, Spinner } from "@/components/ui";
 import { OpenBadge } from "@/components/InfoSection";
+import { AnnouncementsBoard } from "@/components/Announcements";
 
 type Resp = { status: "login" | "registered" | "needs_registration"; customer?: CustomerDTO };
 
@@ -115,6 +116,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
           </button>
         </form>
 
+        {settings && <AnnouncementsBoard settings={settings} />}
         <InstallBanner />
       </main>
       <Footer legalName={settings?.legalName ?? ""} vat={settings?.vatNumber ?? ""} />

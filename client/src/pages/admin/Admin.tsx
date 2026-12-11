@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Route, Switch, useLocation, useParams } from "wouter";
-import { BellRing, Lock, LogOut, Settings as SettingsIcon, Users } from "lucide-react";
+import { BellRing, Lock, LogOut, Megaphone, Settings as SettingsIcon, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { Logo, Spinner, toast } from "@/components/ui";
@@ -8,6 +8,7 @@ import Customers from "./Customers";
 import CustomerDetail from "./CustomerDetail";
 import Notifications from "./Notifications";
 import SettingsPage from "./SettingsPage";
+import Bacheca from "./Bacheca";
 
 export default function Admin() {
   const [admin, setAdmin] = useState<boolean | null>(null);
@@ -71,7 +72,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const [loc] = useLocation();
   const tabs = [
     { href: "/", label: "Clienti", Icon: Users, active: loc === "/" || loc.startsWith("/cliente") },
-    { href: "/avvisi", label: "Avvisi", Icon: BellRing, active: loc.startsWith("/avvisi") },
+    { href: "/bacheca", label: "Bacheca", Icon: Megaphone, active: loc.startsWith("/bacheca") },
+    { href: "/avvisi", label: "Notifiche", Icon: BellRing, active: loc.startsWith("/avvisi") },
     { href: "/impostazioni", label: "Impostazioni", Icon: SettingsIcon, active: loc.startsWith("/impostazioni") },
   ];
   return (
@@ -95,6 +97,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         <Route path="/cliente/:id" component={CustomerDetail} />
         <Route path="/c/:token" component={QrRedirect} />
         <Route path="/avvisi" component={Notifications} />
+        <Route path="/bacheca" component={Bacheca} />
         <Route path="/impostazioni" component={SettingsPage} />
         <Route><Customers /></Route>
       </Switch>

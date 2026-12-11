@@ -54,6 +54,26 @@ export const notifySchema = z.object({
   body: z.string().trim().min(1).max(500),
 });
 
+const dateOrNull = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().or(z.literal("").transform(() => null));
+export const announcementSchema = z.object({
+  title: z.string().trim().min(1, "Inserisci un titolo").max(100),
+  body: z.string().trim().max(600).default(""),
+  tone: z.enum(["viola", "oro", "verde"]).default("viola"),
+  showWhatsapp: z.boolean().default(false),
+  active: z.boolean().default(true),
+  startsOn: dateOrNull.optional().default(null),
+  endsOn: dateOrNull.optional().default(null),
+  sortOrder: z.number().int().min(-1000).max(1000).default(0),
+});
+
+export interface AnnouncementDTO {
+  id: number; title: string; body: string; tone: "viola" | "oro" | "verde"; showWhatsapp: boolean;
+  active: boolean; startsOn: string | null; endsOn: string | null; sortOrder: number; createdAt: string;
+}
+
+/** Variabili che richiedono un cliente collegato (non mostrate nella pagina pubblica). */
+export const PERSONAL_VARS = /\{(nome|cognome|cane|punti|mancanti|ora_appuntamento|data_appuntamento)\}/;
+
 /** Dati pubblici dell'attività esposti al client. */
 export interface PublicSettings {
   businessName: string; legalName: string; vatNumber: string; address: string; mapsUrl: string;

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "./db";
-import { customers, transactions } from "@shared/schema";
+import { announcements, customers, transactions } from "@shared/schema";
 import { dateToRomeWall, romeWallTimeToDate } from "@shared/hours";
 
 const DAY = 86_400_000;
@@ -39,6 +39,11 @@ export async function seedDemo({ force = false } = {}) {
       });
     }
   }
+  await db.insert(announcements).values({
+    title: "Domani lavaggio gratis per il tuo compleanno 🎂",
+    body: "Ciao {nome}, questo è un avviso di ESEMPIO della bacheca: la titolare può modificarlo o eliminarlo da /admin → Bacheca.",
+    tone: "oro", showWhatsapp: 1, active: 1,
+  });
   console.log("🐶 Creati 5 clienti dimostrativi (cognome \"Demo\").");
   return true;
 }

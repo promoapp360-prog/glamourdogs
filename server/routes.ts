@@ -4,8 +4,9 @@ import bcrypt from "bcryptjs";
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "./db";
-import { customers, notifications, pushSubscriptions, transactions, type Customer } from "@shared/schema";
-import { customerUpdateSchema, notifySchema, registerSchema, settingsUpdateSchema } from "@shared/api";
+import { announcements, customers, notifications, pushSubscriptions, transactions, type Announcement, type Customer } from "@shared/schema";
+import { announcementSchema, customerUpdateSchema, notifySchema, registerSchema, settingsUpdateSchema } from "@shared/api";
+import { romeParts } from "@shared/hours";
 import { normalizePhone } from "@shared/phone";
 import { RULE_IDS, renderTemplate, type RuleId } from "@shared/rules";
 import { ADMIN_SESSION_MS, rateLimit, requireAdmin, requireCustomer } from "./auth";
@@ -37,6 +38,25 @@ api.get("/health", (_req, res) => res.json({ ok: true }));
 
 api.get("/settings", async (_req, res) => {
   res.json(toPublic(await getSettings()));
+});
+
+// ───────────── Bacheca avvisi ─────────────
+
+function announcementDTO(a: Announcement) {
+  return { ...a, showWhatsapp: !!a.showWhatsapp, active: !!a.active };
+}
+
+/** Avvisi attivi oggi (ora italiana), nell'ordine scelto dall'admin. */
+api.get("/announcements", async (_req, res) => {
+  const today = romeParts().dateKey;
+  const rows = await db.select().from(announcements)
+    .where(and(
+      eq(announcements.active, 1),
+      or(isNull(announcements.startsOn), sql`${announcements.startsOn} <= ${today}`),
+      or(isNull(announcements.endsOn), sql`${announcements.endsOn} >= ${today}`),
+    ))
+    .orderBy(announcements.sortOrder, desc(announcements.createdAt));
+  res.json(rows.map(announcementDTO));
 });
 
 // ───────────── Cliente: accesso con numero di telefono ─────────────
@@ -353,6 +373,38 @@ admin.post("/rules/:rule/send", async (req, res) => {
 
 admin.post("/rules/run", async (_req, res) => {
   res.json({ sent: await runAutoRules() });
+});
+
+admin.get("/announcements", async (_req, res) => {
+  const rows = await db.select().from(announcements).orderBy(announcements.sortOrder, desc(announcements.createdAt));
+  res.json(rows.map(announcementDTO));
+});
+
+const toRow = (d: ReturnType<typeof announcementSchema.parse>) => ({
+  title: d.title, body: d.body, tone: d.tone, showWhatsapp: d.showWhatsapp ? 1 : 0, active: d.active ? 1 : 0,
+  startsOn: d.startsOn ?? null, endsOn: d.endsOn ?? null, sortOrder: d.sortOrder,
+});
+
+admin.post("/announcements", async (req, res) => {
+  const parsed = announcementSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 400, parsed.error.issues[0]?.message ?? "Dati non validi.");
+  if (parsed.data.startsOn && parsed.data.endsOn && parsed.data.endsOn < parsed.data.startsOn) return fail(res, 400, "La data di fine è prima di quella di inizio.");
+  const [a] = await db.insert(announcements).values(toRow(parsed.data)).returning();
+  res.json(announcementDTO(a));
+});
+
+admin.put("/announcements/:id", async (req, res) => {
+  const parsed = announcementSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 400, parsed.error.issues[0]?.message ?? "Dati non validi.");
+  if (parsed.data.startsOn && parsed.data.endsOn && parsed.data.endsOn < parsed.data.startsOn) return fail(res, 400, "La data di fine è prima di quella di inizio.");
+  const [a] = await db.update(announcements).set(toRow(parsed.data)).where(eq(announcements.id, idParam(req))).returning();
+  if (!a) return fail(res, 404, "Avviso non trovato.");
+  res.json(announcementDTO(a));
+});
+
+admin.delete("/announcements/:id", async (req, res) => {
+  await db.delete(announcements).where(eq(announcements.id, idParam(req)));
+  res.json({ ok: true });
 });
 
 admin.get("/stats", async (_req, res) => {

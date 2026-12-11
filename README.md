@@ -4,6 +4,7 @@ PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Ri
 
 - **Clienti** (`/`): inquadrano il QR in negozio, creano la tessera con nome, cognome, telefono e (facoltativo) nome del cane. Il numero di telefono è la chiave: se esiste già si entra subito. La sessione resta attiva per un anno.
   Tessera con timbri a zampa, QR personale, campanella notifiche, Web Push, orari con indicatore *Aperto ora / Chiuso* (fuso `Europe/Rome`), mappa, social e pulsante WhatsApp fisso.
+- **Bacheca**: avvisi in evidenza in cima alla tessera (promozioni, chiusure, novità) gestiti da `/admin → Bacheca`: titolo, testo con variabili (`{nome}`, `{cane}`…), colore, date di inizio/fine facoltative, pulsante WhatsApp, ordine, mostra/nascondi e invio come notifica a tutti.
 - **Amministratrice** (`/admin`): ricerca clienti, scanner QR da fotocamera, `+1 / −1 / Riscatta premio`, storico movimenti, ultima visita, prossimo appuntamento, notifiche manuali (singolo / gruppo / tutti), 4 regole smart (assenti, vicini al premio, promemoria giorno prima, promemoria poche ore prima) in modalità manuale o automatica senza invii doppi, impostazioni complete dell'attività, logo, QR da stampare.
 
 ## Avvio su Replit (3 passaggi)
@@ -68,6 +69,6 @@ migrations/  SQL generato da drizzle-kit, applicato all'avvio
 - Il numero di telefono funge da password come richiesto: comodo per i clienti, ma chi conosce il numero di un cliente può vederne la tessera (solo lettura, nessun dato sensibile oltre nome e timbri). Le modifiche ai punti sono possibili solo dall'area admin. L'accesso ha un limite di tentativi.
 - Password admin salvata come hash bcrypt. Cookie `httpOnly`, `secure` in produzione.
 - L'informativa privacy (`/privacy`) è un testo base: va verificata dal titolare.
-- Clienti demo: cognome "Demo", numeri fittizi `+39 333 000 00xx`. Eliminali dall'area admin prima dell'uso reale (oppure avvia con `SEED_DEMO=false`).
+- Dati demo: clienti con cognome "Demo" (numeri fittizi `+39 333 000 00xx`) e un avviso di ESEMPIO in bacheca. Eliminali dall'area admin prima dell'uso reale (oppure avvia con `SEED_DEMO=false`).
 
 Realizzato da [PromoApp](https://promoapp.it).
