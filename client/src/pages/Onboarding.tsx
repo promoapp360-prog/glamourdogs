@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Phone } from "lucide-react";
 import { api, type CustomerDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
@@ -6,6 +6,8 @@ import { InstallBanner } from "@/components/Banners";
 import { Footer, Logo, PawIcon, Spinner } from "@/components/ui";
 import { OpenBadge } from "@/components/InfoSection";
 import { AnnouncementsBoard } from "@/components/Announcements";
+import { InstallPopup, INSTALL_SNOOZE } from "@/components/InstallPopup";
+import { installMode, snoozed } from "@/lib/pwa";
 
 type Resp = { status: "login" | "registered" | "needs_registration"; customer?: CustomerDTO };
 
@@ -15,8 +17,21 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", dogName: "", privacy: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const [showInstall, setShowInstall] = useState(false);
+  const touched = useRef(false);
+  // Arrivo dal QR: propone l'installazione solo se il cliente non sta già compilando
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const m = installMode();
+      const typing = document.activeElement instanceof HTMLInputElement;
+      if (!touched.current && !typing && m !== "installed" && m !== "desktop" && !snoozed(INSTALL_SNOOZE)) setShowInstall(true);
+    }, 4000);
+    return () => clearTimeout(t);
+  }, []);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    touched.current = true;
     setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -120,6 +135,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
         <InstallBanner />
       </main>
       <Footer legalName={settings?.legalName ?? ""} vat={settings?.vatNumber ?? ""} />
+      {showInstall && <InstallPopup onClose={() => setShowInstall(false)} />}
     </div>
   );
 }

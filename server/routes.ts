@@ -164,8 +164,10 @@ api.post("/admin/login", rateLimit(10, 15 * 60_000), async (req, res) => {
   const pin = String(req.body?.pin ?? "");
   const s = await getSettings();
     if (!pin || !s.adminPinHash || !(await bcrypt.compare(pin, s.adminPinHash))) return fail(res, 401, "Password errata.");
+  const customerId = req.session.customerId; // la tessera aperta sullo stesso telefono resta attiva
   req.session.regenerate((err) => {
     if (err) return fail(res, 500, "Errore di sessione.");
+    if (customerId) req.session.customerId = customerId;
     req.session.adminUntil = Date.now() + ADMIN_SESSION_MS;
     req.session.save(() => res.json({ ok: true }));
   });

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Bell, CalendarClock, LogOut, QrCode as QrIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bell, CalendarClock, LogOut, QrCode as QrIcon, X } from "lucide-react";
 import { api, type CustomerDTO, type NotificationDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { waLink, timeAgo } from "@/lib/format";
@@ -10,33 +10,62 @@ import { QrCode } from "@/components/QrCode";
 import { InfoSection } from "@/components/InfoSection";
 import { InstallBanner, PushBanner } from "@/components/Banners";
 import { AnnouncementsBoard } from "@/components/Announcements";
+import { InstallPopup, PushPopup, INSTALL_SNOOZE, PUSH_SNOOZE } from "@/components/InstallPopup";
+import { getPushState, installMode, snoozed } from "@/lib/pwa";
 import { Footer, Logo, PawIcon, Sheet, toast } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
 
 interface Me { customer: CustomerDTO; unread: number; pushDevices: number }
 
-export function CardView({ initial, onLogout }: { initial: CustomerDTO; onLogout: () => void }) {
+export function CardView({ initial, onLogout, justJoined = false }: { initial: CustomerDTO; onLogout: () => void; justJoined?: boolean }) {
   const { settings } = useSettings();
   const [me, setMe] = useState<Me>({ customer: initial, unread: 0, pushDevices: 0 });
   const [prevPoints, setPrevPoints] = useState(initial.points);
   const [bellOpen, setBellOpen] = useState(() => new URLSearchParams(location.search).has("notifiche"));
   const [qrOpen, setQrOpen] = useState(false);
   const [items, setItems] = useState<NotificationDTO[] | null>(null);
+  const [popup, setPopup] = useState<"install" | "push" | null>(null);
+  const [pushKey, setPushKey] = useState(0);
+  const [alert, setAlert] = useState<NotificationDTO | null>(null);
+  const lastUnread = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const m = await api<Me>("/api/me");
       setMe((old) => { setPrevPoints(old.customer.points); return m; });
+      // nuovo avviso arrivato mentre l'app è aperta → riquadro in alto
+      if (lastUnread.current !== null && m.unread > lastUnread.current) {
+        const list = await api<NotificationDTO[]>("/api/me/notifications");
+        if (list[0] && !list[0].readAt) { setAlert(list[0]); navigator.vibrate?.([60, 40, 60]); }
+      }
+      lastUnread.current = m.unread;
     } catch (e: any) {
       if (e.status === 401) onLogout();
     }
   }, [onLogout]);
 
+  // Popup automatici: prima l'installazione, poi le notifiche
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      const mode = installMode();
+      if (mode !== "installed" && mode !== "desktop" && (justJoined || !snoozed(INSTALL_SNOOZE))) return setPopup("install");
+      const ps = await getPushState();
+      if (ps === "off" && !snoozed(PUSH_SNOOZE)) setPopup("push");
+    }, justJoined ? 3400 : 1500);
+    return () => clearTimeout(t);
+  }, [justJoined]);
+
+  useEffect(() => {
+    if (!alert) return;
+    const t = setTimeout(() => setAlert(null), 8000);
+    return () => clearTimeout(t);
+  }, [alert]);
+
   useEffect(() => {
     refresh();
     const onVis = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVis);
-    const t = setInterval(refresh, 60_000);
+    const t = setInterval(refresh, 30_000);
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type === "push-received") refresh();
       if (e.data?.type === "open-notifications") setBellOpen(true);
@@ -49,7 +78,8 @@ export function CardView({ initial, onLogout }: { initial: CustomerDTO; onLogout
     if (!bellOpen) return;
     api<NotificationDTO[]>("/api/me/notifications").then((n) => {
       setItems(n);
-      if (n.some((x) => !x.readAt)) api("/api/me/notifications/read", { body: {} }).then(() => setMe((m) => ({ ...m, unread: 0 })));
+      setAlert(null);
+      if (n.some((x) => !x.readAt)) api("/api/me/notifications/read", { body: {} }).then(() => { lastUnread.current = 0; setMe((m) => ({ ...m, unread: 0 })); });
     });
     if (location.search.includes("notifiche")) history.replaceState(null, "", "/");
   }, [bellOpen]);
@@ -131,7 +161,7 @@ export function CardView({ initial, onLogout }: { initial: CustomerDTO; onLogout
           </div>
         )}
 
-        <PushBanner />
+        <PushBanner key={pushKey} />
         <InstallBanner compact />
         <InfoSection settings={settings} />
 
@@ -150,6 +180,24 @@ export function CardView({ initial, onLogout }: { initial: CustomerDTO; onLogout
           </a>
         </div>
       )}
+
+      {alert && (
+        <div className="fixed inset-x-0 top-0 z-[58] flex justify-center px-3 pt-3 safe-top">
+          <div className="fade-in flex w-full max-w-lg items-start gap-3 rounded-3xl bg-ink p-4 text-cream shadow-2xl" role="alert">
+            <button className="flex flex-1 items-start gap-3 text-left" onClick={() => setBellOpen(true)}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold text-white"><Bell className="h-5 w-5" /></span>
+              <span className="min-w-0">
+                <span className="block font-bold leading-snug">{alert.title}</span>
+                <span className="mt-0.5 block text-sm text-cream/80 line-clamp-2">{alert.body}</span>
+              </span>
+            </button>
+            <button className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => setAlert(null)} aria-label="Chiudi avviso"><X className="h-4 w-4" /></button>
+          </div>
+        </div>
+      )}
+
+      {popup === "install" && <InstallPopup onClose={() => setPopup(null)} />}
+      {popup === "push" && <PushPopup onClose={() => setPopup(null)} onChange={() => setPushKey((k) => k + 1)} />}
 
       <Sheet open={qrOpen} onClose={() => setQrOpen(false)} title="La tua tessera">
         <div className="flex flex-col items-center gap-4 pb-4 text-center">

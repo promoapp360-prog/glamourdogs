@@ -3,6 +3,7 @@
 PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Rizzi Debora** (Via Flavia 9, 34148 Trieste – P.IVA 01371540327).
 
 - **Clienti** (`/`): inquadrano il QR in negozio, creano la tessera con nome, cognome, telefono e (facoltativo) nome del cane. Il numero di telefono è la chiave: se esiste già si entra subito. La sessione resta attiva per un anno.
+  Popup guidato di installazione (Android: installazione nativa o menu ⋮; iPhone: passaggi Condividi → Aggiungi alla schermata Home; browser di Instagram/Facebook: come aprire in Safari/Chrome) e popup per attivare le notifiche dopo l'installazione.
   Tessera con timbri a zampa, QR personale, campanella notifiche, Web Push, orari con indicatore *Aperto ora / Chiuso* (fuso `Europe/Rome`), mappa, social e pulsante WhatsApp fisso.
 - **Bacheca**: avvisi in evidenza in cima alla tessera (promozioni, chiusure, novità) gestiti da `/admin → Bacheca`: titolo, testo con variabili (`{nome}`, `{cane}`…), colore, date di inizio/fine facoltative, pulsante WhatsApp, ordine, mostra/nascondi e invio come notifica a tutti.
 - **Amministratrice** (`/admin`): ricerca clienti, scanner QR da fotocamera, `+1 / −1 / Riscatta premio`, storico movimenti, ultima visita, prossimo appuntamento, notifiche manuali (singolo / gruppo / tutti), 4 regole smart (assenti, vicini al premio, promemoria giorno prima, promemoria poche ore prima) in modalità manuale o automatica senza invii doppi, impostazioni complete dell'attività, logo, QR da stampare.
@@ -53,6 +54,7 @@ npm run dev            # http://localhost:5000
 | `npm run check` | Controllo TypeScript |
 | `npm test` | Test unitari (telefono, orari, ora legale, variabili) |
 | `npx tsx tests/api.e2e.ts` | Test end-to-end dell'API su un server avviato (`BASE_URL`, `ADMIN_PIN`) |
+| `npx tsx tests/push.e2e.ts` | Verifica reale dell'invio Web Push cifrato verso un finto push service (vedi intestazione del file) |
 | `npm run db:generate` | Genera una nuova migrazione dopo aver modificato `shared/schema.ts` |
 
 ## Struttura

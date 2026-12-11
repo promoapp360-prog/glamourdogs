@@ -4,6 +4,25 @@ export const isIOS = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+/** Browser interni delle app social: non permettono l'installazione */
+export const isInAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|TikTok|musical_ly|Snapchat|LinkedInApp|Pinterest/i.test(navigator.userAgent);
+export const isAndroid = () => /android/i.test(navigator.userAgent);
+export const isIOSSafari = () => isIOS() && /Safari/i.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent);
+
+export type InstallMode = "installed" | "native" | "ios-safari" | "ios-other" | "in-app" | "android-menu" | "desktop";
+export function installMode(): InstallMode {
+  if (isStandalone()) return "installed";
+  if (isInAppBrowser()) return "in-app";
+  if (canPromptInstall()) return "native";
+  if (isIOS()) return isIOSSafari() ? "ios-safari" : "ios-other";
+  if (isAndroid()) return "android-menu";
+  return "desktop";
+}
+
+/** Popup rimandato per qualche giorno quando il cliente tocca "Più tardi" */
+export const snoozed = (key: string) => Number(localStorage.getItem(key) || 0) > Date.now();
+export const snooze = (key: string, days: number) => localStorage.setItem(key, String(Date.now() + days * 86_400_000));
+
 export const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
 
