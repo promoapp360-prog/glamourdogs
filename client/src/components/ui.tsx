@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 
 /** Icona zampa usata per i timbri */
 export function PawIcon({ className = "", title }: { className?: string; title?: string }) {
@@ -80,9 +80,14 @@ export function Spinner({ className = "h-6 w-6" }: { className?: string }) {
 export function Footer({ legalName, vat }: { legalName: string; vat: string }) {
   return (
     <footer className="px-6 pt-6 pb-32 text-center text-xs text-muted space-y-1.5">
-      {legalName && <p>{legalName}{vat && <> · P.IVA {vat}</>}</p>}
+      {legalName && <p>{legalName}{vat && <> · <span className="whitespace-nowrap">P.IVA {vat}</span></>}</p>}
       <p><a href="/privacy" className="underline underline-offset-2">Privacy</a></p>
       <p>Realizzato da <a href="https://promoapp.it" target="_blank" rel="noopener" className="font-bold underline underline-offset-2">PromoApp</a></p>
+      <p className="pt-3">
+        <a href="/admin" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink/10 px-4 font-bold text-muted hover:text-plum hover:border-plum/30 transition">
+          <Lock className="h-3.5 w-3.5" aria-hidden /> Area gestionale
+        </a>
+      </p>
     </footer>
   );
 }

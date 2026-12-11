@@ -27,7 +27,7 @@ export function Scanner({ onResult, onClose }: { onResult: (text: string) => voi
   return (
     <div className="fixed inset-0 z-[70] bg-black" role="dialog" aria-label="Scanner QR">
       <video ref={video} className="h-full w-full object-cover" muted playsInline />
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 safe-top text-white">
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-safe-4 text-white">
         <p className="font-bold drop-shadow">Inquadra il QR della tessera</p>
         <button onClick={onClose} className="grid h-12 w-12 place-items-center rounded-full bg-black/50" aria-label="Chiudi scanner"><X /></button>
       </div>

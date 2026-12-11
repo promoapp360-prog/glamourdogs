@@ -1,7 +1,8 @@
+import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
-import { settings, type Settings } from "@shared/schema";
+import { appKv, settings, type Settings } from "@shared/schema";
 import type { PublicSettings } from "@shared/api";
 import { DEFAULT_SETTINGS } from "./defaults";
 import { DEFAULT_RULES, RULE_IDS, type RulesConfig } from "@shared/rules";
@@ -21,12 +22,31 @@ export async function ensureSettings(): Promise<Settings> {
       [current] = await db.update(settings).set({ rules }).where(eq(settings.id, 1)).returning();
     }
     if (!current.adminPinHash) current = await initPin(current);
+    current = await syncPasswordSecret(current);
     cache = current;
     return current;
   }
   const [created] = await db.insert(settings).values(DEFAULT_SETTINGS).onConflictDoNothing().returning();
-  cache = await initPin(created ?? (await db.select().from(settings).where(eq(settings.id, 1)))[0]);
+  cache = await syncPasswordSecret(await initPin(created ?? (await db.select().from(settings).where(eq(settings.id, 1)))[0]));
   return cache;
+}
+
+/**
+ * Se nei Secrets c'è ADMIN_PASSWORD, la applica ogni volta che il suo valore cambia
+ * (ne salviamo solo l'impronta sha256, mai il testo). Una password cambiata dal pannello
+ * resta valida finché il Secret non viene modificato.
+ */
+async function syncPasswordSecret(row: Settings): Promise<Settings> {
+  const secret = process.env.ADMIN_PASSWORD || process.env.ADMIN_PIN;
+  if (!secret) return row;
+  const fingerprint = crypto.createHash("sha256").update(secret).digest("hex");
+  const [saved] = await db.select().from(appKv).where(eq(appKv.key, "admin_password_secret"));
+  if (saved?.value === fingerprint) return row;
+  const [u] = await db.update(settings).set({ adminPinHash: await bcrypt.hash(secret, 10) }).where(eq(settings.id, 1)).returning();
+  await db.insert(appKv).values({ key: "admin_password_secret", value: fingerprint })
+    .onConflictDoUpdate({ target: appKv.key, set: { value: fingerprint } });
+  console.log("🔐 Password admin aggiornata dal Secret ADMIN_PASSWORD.");
+  return u;
 }
 
 async function initPin(row: Settings): Promise<Settings> {

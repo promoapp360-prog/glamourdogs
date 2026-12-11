@@ -17,7 +17,7 @@ PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Ri
 2. Tool **Database** (icona cilindro) → crea PostgreSQL
 3. **Run** — al primo avvio installa le dipendenze e crea da solo tabelle, impostazioni, chiavi push, segreto di sessione e dati di esempio. Se manca il database, la console lo dice chiaramente.
 
-Area admin: `/admin` – password iniziale **`Promoapp`** (cambiala da *Impostazioni → Password area admin*).
+Area admin: `/admin` (link **Area gestionale** in fondo a ogni pagina) – password **`Promoapp`**. Per vederla e cambiarla dai Secrets di Replit aggiungi il Secret `ADMIN_PASSWORD`: a ogni modifica del Secret la password viene aggiornata al riavvio. Si può cambiare anche da *Impostazioni → Password area admin* (resta valida finché non modifichi il Secret).
 
 **Pubblicazione:** *Deploy → Autoscale → Deploy* (comandi già configurati in `.replit`). Notifiche push, installazione e fotocamera funzionano solo sull'indirizzo pubblicato `https://…replit.app`: è quello da mettere nel QR del negozio (*Impostazioni → QR code del negozio* lo genera da solo).
 
@@ -26,7 +26,7 @@ Area admin: `/admin` – password iniziale **`Promoapp`** (cambiala da *Impostaz
 | Nome | A cosa serve |
 |---|---|
 | `DATABASE_URL` | Impostato da Replit quando crei il database |
-| `ADMIN_PASSWORD` | Password iniziale admin (default `Promoapp`), letta solo al primo avvio |
+| `ADMIN_PASSWORD` | Password dell'area `/admin` (consigliato `Promoapp`). Se manca vale `Promoapp`. Quando cambi il valore e riavvii, la password si aggiorna |
 | `SESSION_SECRET` | Firma dei cookie; se manca viene generato e salvato nel DB |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Chiavi Web Push; se mancano vengono generate e salvate nel DB |
 | `CRON_SECRET` | Abilita `POST /api/cron/run` per le regole automatiche (vedi sotto) |

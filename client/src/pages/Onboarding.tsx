@@ -59,7 +59,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
 
   return (
     <div className="mx-auto max-w-lg">
-      <header className="relative overflow-hidden bg-plum text-cream px-6 pt-10 pb-20 rounded-b-[40px] safe-top">
+      <header className="relative overflow-hidden bg-plum text-cream px-6 pt-safe-hero pb-20 rounded-b-[40px]">
         <PawIcon className="absolute -right-6 -top-4 h-40 w-40 text-cream/[0.06] rotate-12" />
         <PawIcon className="absolute left-4 bottom-2 h-20 w-20 text-cream/[0.05] -rotate-12" />
         <div className="relative flex items-center gap-3">
@@ -69,7 +69,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
             {settings && <div className="mt-1"><OpenBadge settings={settings} light /></div>}
           </div>
         </div>
-        <h1 className="relative mt-8 font-display text-[34px] leading-[1.1] font-semibold text-balance">
+        <h1 className="relative mt-10 font-display text-[34px] leading-[1.1] font-semibold text-balance">
           La tua tessera fedeltà, sempre in tasca.
         </h1>
         <p className="relative mt-3 text-cream/85 text-[17px] leading-snug">

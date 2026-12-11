@@ -58,6 +58,10 @@
 
 .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0.75rem); }
 .safe-top { padding-top: env(safe-area-inset-top); }
+/* Spazio superiore che si somma alla tacca/notch invece di sostituire il padding */
+.pt-safe-hero { padding-top: calc(env(safe-area-inset-top, 0px) + 3.5rem); }
+.pt-safe-4 { padding-top: calc(env(safe-area-inset-top, 0px) + 1rem); }
+::selection { background: var(--color-rose); color: var(--color-ink); }
 
 @keyframes stamp-in { 0% { transform: scale(.4) rotate(-20deg); opacity: 0 } 70% { transform: scale(1.12) rotate(4deg) } 100% { transform: scale(1) rotate(0); opacity: 1 } }
 .stamp-in { animation: stamp-in .45s cubic-bezier(.2,.9,.3,1.3) both; }
