@@ -8,15 +8,18 @@ PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Ri
 - **Bacheca**: avvisi in evidenza in cima alla tessera (promozioni, chiusure, novità) gestiti da `/admin → Bacheca`: titolo, testo con variabili (`{nome}`, `{cane}`…), colore, date di inizio/fine facoltative, pulsante WhatsApp, ordine, mostra/nascondi e invio come notifica a tutti.
 - **Amministratrice** (`/admin`): ricerca clienti, scanner QR da fotocamera, `+1 / −1 / Riscatta premio`, storico movimenti, ultima visita, prossimo appuntamento, notifiche manuali (singolo / gruppo / tutti), 4 regole smart (assenti, vicini al premio, promemoria giorno prima, promemoria poche ore prima) in modalità manuale o automatica senza invii doppi, impostazioni complete dell'attività, logo, QR da stampare.
 
-## Avvio su Replit (3 passaggi)
+## Avvio su Replit
 
-1. **Import**: su Replit → *Create App* → *Import from GitHub* → `promoapp360-prog/glamourdogs`. Se usi l'Agent, incolla il testo di `REPLIT_AGENT_PROMPT.md`.
-2. **Database**: apri il tool *Database* e crea il PostgreSQL (imposta da solo `DATABASE_URL`).
-3. Premi **Run**. Al primo avvio l'app crea tabelle, impostazioni, chiavi VAPID per le push, segreto di sessione e 5 clienti di esempio.
+**Strada più veloce (un solo messaggio):** su replit.com apri l'**Agent**, incolla il testo di `REPLIT_AGENT_PROMPT.md` (contiene già il link del repo). L'Agent importa, crea il database e avvia: non deve scrivere codice.
+
+**Oppure a mano (3 clic):**
+1. *Create App → Import from GitHub* → `promoapp360-prog/glamourdogs`
+2. Tool **Database** (icona cilindro) → crea PostgreSQL
+3. **Run** — al primo avvio installa le dipendenze e crea da solo tabelle, impostazioni, chiavi push, segreto di sessione e dati di esempio. Se manca il database, la console lo dice chiaramente.
 
 Area admin: `/admin` – password iniziale **`Promoapp`** (cambiala da *Impostazioni → Password area admin*).
 
-**Pubblicazione**: *Deploy → Autoscale* (build e run sono già in `.replit`). Le notifiche push e la fotocamera funzionano solo in HTTPS, quindi provale sull'URL pubblicato `*.replit.app`.
+**Pubblicazione:** *Deploy → Autoscale → Deploy* (comandi già configurati in `.replit`). Notifiche push, installazione e fotocamera funzionano solo sull'indirizzo pubblicato `https://…replit.app`: è quello da mettere nel QR del negozio (*Impostazioni → QR code del negozio* lo genera da solo).
 
 ### Secrets (tutti facoltativi)
 

@@ -1,4 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from "express";
+import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
 import { runMigrations } from "./db";
@@ -19,6 +20,7 @@ async function main() {
   if (process.env.SEED_DEMO !== "false") await seedDemo();
 
   const app = express();
+  const server = http.createServer(app);
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
@@ -63,7 +65,8 @@ async function main() {
     const { createServer } = await import("vite");
     const vite = await createServer({
       configFile: path.resolve(process.cwd(), "vite.config.ts"),
-      server: { middlewareMode: true, hmr: { port: Number(process.env.HMR_PORT) || undefined } },
+      // HMR sulla stessa porta (Replit espone solo la 5000) e host di anteprima consentiti (*.replit.dev)
+      server: { middlewareMode: true, hmr: { server }, allowedHosts: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -87,7 +90,7 @@ async function main() {
     if (!res.headersSent) res.status(500).json({ error: "Si è verificato un errore, riprova." });
   });
 
-  app.listen(PORT, "0.0.0.0", () => {
+  server.listen(PORT, "0.0.0.0", () => {
     console.log(`✅ Fidelity Card attiva su http://0.0.0.0:${PORT} (${isProd ? "produzione" : "sviluppo"})`);
   });
 

@@ -1,16 +1,16 @@
 # Prompt per l'Agent di Replit
 
-Copia e incolla questo testo nell'Agent al momento dell'import:
+Copia e incolla questo testo nell'Agent di Replit (va bene anche come primo messaggio di un nuovo progetto):
 
 ---
 
-Questo progetto è già completo e testato: **non riscrivere, non rifattorizzare e non cambiare stack o struttura delle cartelle.** Fai solo questi passaggi:
+Importa il repository GitHub https://github.com/promoapp360-prog/glamourdogs ed eseguilo così com'è.
+È un progetto già completo e testato (Node.js + Express + React + PostgreSQL): **non riscrivere, non rifattorizzare, non cambiare stack, file di configurazione o struttura delle cartelle.**
 
-1. Installa le dipendenze con `npm install`.
-2. Crea/attiva il database PostgreSQL di Replit (deve esistere la variabile `DATABASE_URL`).
-3. Non servono altri Secrets: chiavi push e segreto di sessione si generano da soli. Facoltativi: `ADMIN_PASSWORD` (default `Promoapp`), `CRON_SECRET`.
-4. Avvia con `npm run dev` (il workflow Run è già configurato in `.replit`, porta 5000). Le migrazioni e i dati iniziali vengono applicati automaticamente al primo avvio.
-5. Verifica che `GET /api/health` risponda `{"ok":true}` e che `/` mostri la pagina della tessera e `/admin` la richiesta password.
-6. Per la pubblicazione usa Deploy **Autoscale** con i comandi già presenti in `.replit` (`npm run build` / `npm run start`).
+Fai solo questo:
+1. Crea il database PostgreSQL di Replit (deve esistere la variabile `DATABASE_URL`).
+2. Premi Run (il comando è già in `.replit`: installa le dipendenze e avvia sulla porta 5000). Migrazioni, impostazioni, chiavi push e dati di esempio si creano da soli al primo avvio. Non servono altri Secrets.
+3. Verifica che `/api/health` risponda `{"ok":true}`, che `/` mostri la tessera e `/admin` chieda la password.
+4. Pubblica con Deploy **Autoscale** usando i comandi già presenti in `.replit`.
 
 Se qualcosa non parte, mostrami l'errore esatto invece di modificare il codice.

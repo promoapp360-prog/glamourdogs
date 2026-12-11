@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Fidelity Card digitale PWA per Toelettatura Glamour Dogs",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "NODE_ENV=development tsx watch --ignore client --ignore dist server/index.ts",

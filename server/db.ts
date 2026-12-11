@@ -5,7 +5,8 @@ import path from "node:path";
 import * as schema from "@shared/schema";
 
 if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL mancante: attiva il database PostgreSQL (su Replit: tool Database) e riavvia.");
+  console.error("\n❌ Database non collegato.\n   Su Replit: apri il tool «Database» (icona cilindro), crea il database PostgreSQL e premi di nuovo Run.\n");
+  process.exit(1);
 }
 
 const needsSsl = /sslmode=require/.test(process.env.DATABASE_URL) || process.env.PGSSLMODE === "require";
