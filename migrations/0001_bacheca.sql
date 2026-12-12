@@ -1,4 +1,4 @@
-CREATE TABLE "announcements" (
+CREATE TABLE IF NOT EXISTS "announcements" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"title" text NOT NULL,
 	"body" text DEFAULT '' NOT NULL,

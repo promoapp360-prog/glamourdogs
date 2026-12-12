@@ -1,9 +1,9 @@
-CREATE TABLE "app_kv" (
+CREATE TABLE IF NOT EXISTS "app_kv" (
 	"key" varchar(64) PRIMARY KEY NOT NULL,
 	"value" text NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "customers" (
+CREATE TABLE IF NOT EXISTS "customers" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"first_name" text NOT NULL,
 	"last_name" text NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE "customers" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "notifications" (
+CREATE TABLE IF NOT EXISTS "notifications" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"customer_id" integer NOT NULL,
 	"title" text NOT NULL,
@@ -28,7 +28,7 @@ CREATE TABLE "notifications" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "push_subscriptions" (
+CREATE TABLE IF NOT EXISTS "push_subscriptions" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"customer_id" integer NOT NULL,
 	"endpoint" text NOT NULL,
@@ -37,7 +37,7 @@ CREATE TABLE "push_subscriptions" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "rule_dispatches" (
+CREATE TABLE IF NOT EXISTS "rule_dispatches" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"rule" varchar(32) NOT NULL,
 	"customer_id" integer NOT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE "rule_dispatches" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "settings" (
+CREATE TABLE IF NOT EXISTS "settings" (
 	"id" integer PRIMARY KEY NOT NULL,
 	"business_name" text NOT NULL,
 	"legal_name" text DEFAULT '' NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE "settings" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "transactions" (
+CREATE TABLE IF NOT EXISTS "transactions" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"customer_id" integer NOT NULL,
 	"type" varchar(16) NOT NULL,
@@ -76,14 +76,14 @@ CREATE TABLE "transactions" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "notifications" ADD CONSTRAINT "notifications_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "rule_dispatches" ADD CONSTRAINT "rule_dispatches_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "transactions" ADD CONSTRAINT "transactions_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "customers_phone_uq" ON "customers" USING btree ("phone");--> statement-breakpoint
-CREATE UNIQUE INDEX "customers_qr_uq" ON "customers" USING btree ("qr_token");--> statement-breakpoint
-CREATE INDEX "notifications_customer_idx" ON "notifications" USING btree ("customer_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "push_endpoint_uq" ON "push_subscriptions" USING btree ("endpoint");--> statement-breakpoint
-CREATE INDEX "push_customer_idx" ON "push_subscriptions" USING btree ("customer_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "rule_dispatch_uq" ON "rule_dispatches" USING btree ("rule","customer_id","event_key");--> statement-breakpoint
-CREATE INDEX "transactions_customer_idx" ON "transactions" USING btree ("customer_id");
+DO $$ BEGIN ALTER TABLE "notifications" ADD CONSTRAINT "notifications_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "rule_dispatches" ADD CONSTRAINT "rule_dispatches_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "transactions" ADD CONSTRAINT "transactions_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "customers_phone_uq" ON "customers" USING btree ("phone");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "customers_qr_uq" ON "customers" USING btree ("qr_token");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "notifications_customer_idx" ON "notifications" USING btree ("customer_id");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "push_endpoint_uq" ON "push_subscriptions" USING btree ("endpoint");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "push_customer_idx" ON "push_subscriptions" USING btree ("customer_id");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "rule_dispatch_uq" ON "rule_dispatches" USING btree ("rule","customer_id","event_key");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "transactions_customer_idx" ON "transactions" USING btree ("customer_id");

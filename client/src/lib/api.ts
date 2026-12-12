@@ -22,7 +22,7 @@ export async function api<T = unknown>(url: string, opts: { method?: string; bod
 export interface CustomerDTO {
   id: number; firstName: string; lastName: string; dogName: string; phone: string;
   points: number; rewardsRedeemed: number; lastVisitAt: string | null; nextAppointmentAt: string | null;
-  qrToken: string; createdAt: string; hasPush?: boolean;
+  reminderOffsets?: number[]; qrToken: string; createdAt: string; hasPush?: boolean;
 }
 
 export interface NotificationDTO {

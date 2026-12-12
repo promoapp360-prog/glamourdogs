@@ -37,6 +37,8 @@ export const customers = pgTable("customers", {
   rewardsRedeemed: integer("rewards_redeemed").notNull().default(0),
   lastVisitAt: timestamp("last_visit_at", { withTimezone: true }),
   nextAppointmentAt: timestamp("next_appointment_at", { withTimezone: true }),
+  /** Promemoria programmati: minuti prima dell'appuntamento (es. [30, 60, 120]) */
+  reminderOffsets: jsonb("reminder_offsets").$type<number[]>().notNull().default([]),
   qrToken: varchar("qr_token", { length: 32 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [

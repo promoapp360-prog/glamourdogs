@@ -71,6 +71,15 @@ export function renderTemplate(tpl: string, c: TemplateContext): string {
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in map ? map[k] : m));
 }
 
+/** Promemoria programmabili per appuntamento: minuti prima */
+export const REMINDER_OPTIONS: { minutes: number; label: string }[] = [
+  { minutes: 30, label: "30 minuti prima" },
+  { minutes: 60, label: "1 ora prima" },
+  { minutes: 120, label: "2 ore prima" },
+  { minutes: 180, label: "3 ore prima" },
+  { minutes: 1440, label: "Il giorno prima" },
+];
+
 /** Modelli di messaggio pronti, modificabili da Impostazioni e usati nella scheda cliente */
 export interface MessageTemplate { id: string; label: string; title: string; text: string }
 

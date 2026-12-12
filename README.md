@@ -6,7 +6,7 @@ PWA mobile-first per la tessera fedeltà della **Toelettatura Glamour Dogs di Ri
   Popup guidato di installazione (Android: installazione nativa o menu ⋮; iPhone: passaggi Condividi → Aggiungi alla schermata Home; browser di Instagram/Facebook: come aprire in Safari/Chrome) e popup per attivare le notifiche dopo l'installazione.
   Tessera con timbri a zampa, QR personale, campanella notifiche, Web Push, orari con indicatore *Aperto ora / Chiuso* (fuso `Europe/Rome`), mappa, social e pulsante WhatsApp fisso.
 - **Bacheca**: avvisi in evidenza in cima alla tessera (promozioni, chiusure, novità) gestiti da `/admin → Bacheca`: titolo, testo con variabili (`{nome}`, `{cane}`…), colore, date di inizio/fine facoltative, pulsante WhatsApp, ordine, mostra/nascondi e invio come notifica a tutti.
-- **Avvisi al singolo cliente e appuntamenti**: dalla scheda cliente fissi data e ora dell'appuntamento, l'app propone subito la conferma (push + campanella o WhatsApp) e mostra i promemoria (giorno prima / X ore prima, automatici o manuali). Pulsante «Avviso» con messaggi pronti. Testi di promemoria e messaggi pronti si modificano in *Impostazioni → Testi degli avvisi*.
+- **Avvisi al singolo cliente e appuntamenti**: dalla scheda cliente fissi data e ora dell'appuntamento, l'app propone subito la conferma (push + campanella o WhatsApp) e mostra i promemoria (giorno prima / X ore prima, automatici o manuali). Pulsante «Avviso» con messaggi pronti. Testi di promemoria e messaggi pronti si modificano in *Impostazioni → Testi degli avvisi*. Nel riquadro *Promemoria al cliente* c'è «Invia notifica adesso» e puoi programmare promemoria automatici 30 minuti / 1 ora / 2 ore / 3 ore / il giorno prima (anche più di uno).
 - **Amministratrice** (`/admin`): ricerca clienti, scanner QR da fotocamera, `+1 / −1 / Riscatta premio`, storico movimenti, ultima visita, prossimo appuntamento, notifiche manuali (singolo / gruppo / tutti), 4 regole smart (assenti, vicini al premio, promemoria giorno prima, promemoria poche ore prima) in modalità manuale o automatica senza invii doppi, impostazioni complete dell'attività, logo, QR da stampare.
 
 ## Avvio su Replit
@@ -33,6 +33,9 @@ Area admin: `/admin` (link **Area gestionale** in fondo a ogni pagina) – passw
 | `CRON_SECRET` | Abilita `POST /api/cron/run` per le regole automatiche (vedi sotto) |
 | `SEED_DEMO` | `false` per non creare i clienti di esempio |
 | `PUBLIC_URL` | Indirizzo stampato nei QR code (default `https://glamourdogs.promoapp.it`) |
+
+### Migrazioni del database
+All'avvio l'app aggiorna da sola la struttura del database. Le migrazioni sono scritte in modo da non fallire se Replit ha già copiato colonne e tabelle nel database di produzione durante la pubblicazione.
 
 ### Regole automatiche e Autoscale
 

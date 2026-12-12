@@ -12,7 +12,7 @@ import { RULE_IDS, renderTemplate, type RuleId } from "@shared/rules";
 import { ADMIN_SESSION_MS, rateLimit, requireAdmin, requireCustomer } from "./auth";
 import { getSettings, toPublic, updateSettings } from "./settings";
 import { getVapidPublicKey, sendToCustomers } from "./push";
-import { findMatches, runAutoRules, sendRule } from "./rules-engine";
+import { findMatches, runAutoRules, runScheduledReminders, sendRule } from "./rules-engine";
 
 export const api = Router();
 
@@ -28,7 +28,7 @@ function publicCustomer(c: Customer) {
   return {
     id: c.id, firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, phone: c.phone,
     points: c.points, rewardsRedeemed: c.rewardsRedeemed, lastVisitAt: c.lastVisitAt,
-    nextAppointmentAt: c.nextAppointmentAt, qrToken: c.qrToken, createdAt: c.createdAt,
+    nextAppointmentAt: c.nextAppointmentAt, reminderOffsets: c.reminderOffsets, qrToken: c.qrToken, createdAt: c.createdAt,
   };
 }
 
@@ -155,7 +155,7 @@ api.all("/cron/run", async (req, res) => {
   if (!secret || key.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(secret))) {
     return fail(res, 401, "Chiave non valida.");
   }
-  res.json({ ok: true, sent: await runAutoRules() });
+  res.json({ ok: true, sent: await runAutoRules(), reminders: await runScheduledReminders() });
 });
 
 // ───────────── Admin ─────────────
@@ -254,6 +254,7 @@ admin.patch("/customers/:id", async (req, res) => {
   }
   if (d.lastVisitAt !== undefined) patch.lastVisitAt = d.lastVisitAt ? new Date(d.lastVisitAt) : null;
   if (d.nextAppointmentAt !== undefined) patch.nextAppointmentAt = d.nextAppointmentAt ? new Date(d.nextAppointmentAt) : null;
+  if (d.reminderOffsets !== undefined) patch.reminderOffsets = [...new Set(d.reminderOffsets)].sort((a, b) => b - a);
   try {
     const [c] = await db.update(customers).set(patch).where(eq(customers.id, idParam(req))).returning();
     if (!c) return fail(res, 404, "Cliente non trovato.");

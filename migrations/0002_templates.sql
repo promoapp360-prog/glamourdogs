@@ -1,1 +1,1 @@
-ALTER TABLE "settings" ADD COLUMN "templates" jsonb;
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "templates" jsonb;

@@ -1,7 +1,7 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import { db } from "./db";
 import { customers, pushSubscriptions, ruleDispatches, type Customer, type Settings } from "@shared/schema";
-import { RULE_IDS, renderTemplate, type RuleId } from "@shared/rules";
+import { DEFAULT_TEMPLATES, RULE_IDS, renderTemplate, type RuleId } from "@shared/rules";
 import { romeParts } from "@shared/hours";
 import { getSettings } from "./settings";
 import { sendToCustomers, type SendResult } from "./push";
@@ -107,12 +107,50 @@ export async function runAutoRules() {
   return report;
 }
 
+/**
+ * Promemoria programmati sul singolo appuntamento (30 min / 1 ora / 2 ore prima…).
+ * Un solo invio per appuntamento e anticipo; se più anticipi scadono insieme ne parte uno solo.
+ */
+export async function runScheduledReminders(now = new Date()): Promise<number> {
+  const s = await getSettings();
+  const tpl = s.templates?.find((t) => t.id === "promemoria") ?? DEFAULT_TEMPLATES.find((t) => t.id === "promemoria")!;
+  const list = await db.select().from(customers)
+    .where(and(isNotNull(customers.nextAppointmentAt), gt(customers.nextAppointmentAt, now)));
+  const items: { customerId: number; title: string; body: string }[] = [];
+  for (const c of list) {
+    const appt = c.nextAppointmentAt!;
+    const due = (c.reminderOffsets ?? []).filter((m) => appt.getTime() - now.getTime() <= m * 60_000);
+    if (due.length === 0) continue;
+    let fresh = false;
+    for (const m of due) {
+      const claimed = await db.insert(ruleDispatches)
+        .values({ rule: "reminder", customerId: c.id, eventKey: `appt:${appt.toISOString()}:${m}` })
+        .onConflictDoNothing().returning();
+      if (claimed.length) fresh = true;
+    }
+    if (!fresh) continue;
+    const ctx = {
+      firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points,
+      stampsRequired: s.stampsRequired, reward: s.rewardDescription, businessName: s.businessName,
+      nextAppointmentAt: appt,
+    };
+    items.push({ customerId: c.id, title: renderTemplate(tpl.title, ctx), body: renderTemplate(tpl.text, ctx) });
+  }
+  if (items.length === 0) return 0;
+  const r = await sendToCustomers(items, "reminder");
+  return r.inApp;
+}
+
 let timer: NodeJS.Timeout | null = null;
 export function startScheduler(intervalMinutes = 10) {
   if (timer) return;
   const tick = () => runAutoRules()
     .then((r) => { if (Object.values(r).some((n) => n > 0)) console.log("⏰ Regole automatiche:", r); })
     .catch((e) => console.error("Errore scheduler:", e));
-  setTimeout(tick, 15_000);
+  const reminders = () => runScheduledReminders()
+    .then((n) => { if (n > 0) console.log(`⏰ Promemoria appuntamento inviati: ${n}`); })
+    .catch((e) => console.error("Errore promemoria:", e));
+  setTimeout(() => { tick(); reminders(); }, 15_000);
   timer = setInterval(tick, intervalMinutes * 60_000);
+  setInterval(reminders, 60_000); // ogni minuto, per rispettare i 30 minuti
 }

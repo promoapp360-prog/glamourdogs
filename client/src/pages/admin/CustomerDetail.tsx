@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowLeft, BellRing, CalendarClock, Gift, Minus, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, BellRing, CalendarClock, Check, Gift, Minus, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { api, type CustomerDTO, type NotificationDTO, type TransactionDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { isoToLocalInput, timeAgo, waLink } from "@/lib/format";
 import { formatPhone } from "@shared/phone";
 import { formatRomeDateTime, romeWallTimeToDate } from "@shared/hours";
-import { DEFAULT_TEMPLATES, renderTemplate, type MessageTemplate, type RulesConfig } from "@shared/rules";
+import { DEFAULT_TEMPLATES, REMINDER_OPTIONS, renderTemplate, type MessageTemplate, type RulesConfig } from "@shared/rules";
 import { StampGrid } from "@/components/StampCard";
 import { Sheet, Spinner, toast } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
@@ -76,6 +76,7 @@ export default function CustomerDetail() {
   }
   const openMessage = (t: MessageTemplate | null) => { setPreset(t); setMsgOpen(true); };
   const hasAppt = !!c.nextAppointmentAt && new Date(c.nextAppointmentAt) > new Date();
+  const offsets = c.reminderOffsets ?? [];
 
   const ctx = {
     firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points, stampsRequired: total,
@@ -156,19 +157,42 @@ export default function CustomerDetail() {
 
         {hasAppt && (
           <div className="rounded-2xl border border-ink/10 p-4 space-y-3">
-            <p className="flex items-center gap-2 font-bold"><BellRing className="h-5 w-5 text-plum" aria-hidden /> Promemoria per questo appuntamento</p>
-            {cfg && (
-              <ul className="space-y-1 text-sm">
-                {(["dayBefore", "hoursBefore"] as const).map((id) => (
-                  <li key={id} className="flex justify-between gap-2">
-                    <span>{id === "dayBefore" ? "Il giorno prima" : `${cfg.rules.hoursBefore.param} ore prima`}</span>
-                    <span className={`font-bold ${cfg.rules[id].auto ? "text-open" : "text-muted"}`}>{cfg.rules[id].auto ? "Automatico" : "Manuale (da Notifiche)"}</span>
-                  </li>
-                ))}
+            <p className="flex items-center gap-2 font-bold"><BellRing className="h-5 w-5 text-plum" aria-hidden /> Promemoria al cliente</p>
+            <button className="btn-primary w-full min-h-12" onClick={() => openMessage(tpl("promemoria"))}><Send className="h-4 w-4" /> Invia notifica adesso</button>
+            <div>
+              <p className="label mb-2">Programma promemoria automatico</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Quando ricordare l'appuntamento">
+                {REMINDER_OPTIONS.map((o) => {
+                  const on = offsets.includes(o.minutes);
+                  return (
+                    <button key={o.minutes} type="button" aria-pressed={on} disabled={busy === "patch"}
+                      onClick={() => {
+                        const next = on ? offsets.filter((m) => m !== o.minutes) : [...offsets, o.minutes];
+                        patch({ reminderOffsets: next }, on ? "Promemoria tolto" : `Promemoria programmato: ${o.label} ✓`);
+                      }}
+                      className={`chip min-h-10 px-4 text-sm transition ${on ? "bg-plum text-cream" : "bg-sand text-ink/80 hover:bg-blush"}`}>
+                      {on && <Check className="h-4 w-4" aria-hidden />}{o.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {offsets.length > 0 ? (
+              <ul className="space-y-1 rounded-2xl bg-sand/60 p-3 text-sm">
+                {[...offsets].sort((a, b) => b - a).map((m) => {
+                  const at = new Date(new Date(c.nextAppointmentAt!).getTime() - m * 60_000);
+                  return (
+                    <li key={m} className="flex justify-between gap-2">
+                      <span>{REMINDER_OPTIONS.find((o) => o.minutes === m)?.label ?? `${m} minuti prima`}</span>
+                      <span className="font-bold tabular-nums">{at <= new Date() ? "inviato" : formatRomeDateTime(at.toISOString())}</span>
+                    </li>
+                  );
+                })}
               </ul>
+            ) : (
+              <p className="text-sm text-muted">Nessun promemoria programmato: scegli uno o più orari qui sopra.</p>
             )}
-            <button className="btn-ghost w-full min-h-11 text-sm" onClick={() => openMessage(tpl("promemoria"))}><BellRing className="h-4 w-4" /> Invia promemoria adesso</button>
-            <p className="text-xs text-muted">Testi e modalità si cambiano in <Link href="/impostazioni" className="font-bold text-plum underline">Impostazioni → Testi degli avvisi</Link>.</p>
+            <p className="text-xs text-muted">Il cliente lo riceve come notifica sul telefono (se le ha attivate) e nella campanella della tessera. Il testo si cambia in <Link href="/impostazioni" className="font-bold text-plum underline">Impostazioni → Messaggi pronti</Link> («Promemoria appuntamento»).</p>
           </div>
         )}
         <div>

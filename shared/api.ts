@@ -51,6 +51,7 @@ export const customerUpdateSchema = z.object({
   phone: z.string().trim().min(6),
   lastVisitAt: z.string().datetime({ offset: true }).nullable(),
   nextAppointmentAt: z.string().datetime({ offset: true }).nullable(),
+  reminderOffsets: z.array(z.number().int().min(5).max(10080)).max(6),
 }).partial();
 
 export const notifySchema = z.object({
