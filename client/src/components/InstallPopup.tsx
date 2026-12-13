@@ -82,7 +82,7 @@ export function InstallPopup({ onClose }: { onClose: () => void }) {
               <Step n={1}>Tocca <Share className="inline h-5 w-5 -mt-1 text-[#0A84FF]" aria-label="Condividi" /> <b>Condividi</b> nella barra in basso</Step>
               <Step n={2}>Scorri e scegli <SquarePlus className="inline h-5 w-5 -mt-1" aria-hidden /> <b>«Aggiungi alla schermata Home»</b></Step>
               <Step n={3}>Tocca <b>Aggiungi</b> in alto a destra</Step>
-              <li className="px-1 pt-1 text-sm text-muted">Poi apri l'app dalla schermata Home ed entra con il tuo numero: ritrovi subito i tuoi timbri.</li>
+              <li className="px-1 pt-1 text-sm text-muted">Poi apri l'app dalla schermata Home: trovi già la tua tessera con i tuoi timbri.</li>
             </ol>
           )}
 

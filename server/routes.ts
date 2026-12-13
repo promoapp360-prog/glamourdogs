@@ -9,7 +9,7 @@ import { announcementSchema, customerUpdateSchema, notifySchema, registerSchema,
 import { romeParts } from "@shared/hours";
 import { normalizePhone } from "@shared/phone";
 import { RULE_IDS, renderTemplate, type RuleId } from "@shared/rules";
-import { ADMIN_SESSION_MS, rateLimit, requireAdmin, requireCustomer } from "./auth";
+import { ADMIN_SESSION_MS, appLoginToken, rateLimit, requireAdmin, requireCustomer, verifyAppToken } from "./auth";
 import { getSettings, toPublic, updateSettings } from "./settings";
 import { getVapidPublicKey, sendToCustomers } from "./push";
 import { findMatches, runAutoRules, runScheduledReminders, sendRule } from "./rules-engine";
@@ -86,6 +86,16 @@ api.post("/auth/customer", rateLimit(30, 10 * 60_000), async (req, res) => {
   res.json({ status: created ? "registered" : "login", customer: publicCustomer(customer) });
 });
 
+/** Primo avvio dell'app installata: entra con il pass dello start_url */
+api.post("/auth/app", rateLimit(30, 10 * 60_000), async (req, res) => {
+  const id = verifyAppToken(String(req.body?.token ?? ""));
+  if (!id) return fail(res, 401, "Accesso scaduto: entra con il tuo numero.");
+  const [c] = await db.select().from(customers).where(eq(customers.id, id));
+  if (!c) return fail(res, 401, "Tessera non trovata.");
+  req.session.customerId = c.id;
+  req.session.save(() => res.json({ customer: publicCustomer(c) }));
+});
+
 api.post("/auth/logout", (req, res) => {
   delete req.session.customerId;
   req.session.save(() => res.json({ ok: true }));
@@ -101,7 +111,7 @@ api.get("/me", requireCustomer, async (req, res) => {
     .where(and(eq(notifications.customerId, c.id), isNull(notifications.readAt)));
   const [{ subs }] = await db.select({ subs: sql<number>`count(*)::int` }).from(pushSubscriptions)
     .where(eq(pushSubscriptions.customerId, c.id));
-  res.json({ customer: publicCustomer(c), unread, pushDevices: subs });
+  res.json({ customer: publicCustomer(c), unread, pushDevices: subs, appToken: appLoginToken(c.id) });
 });
 
 api.get("/me/notifications", requireCustomer, async (req, res) => {

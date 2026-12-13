@@ -37,7 +37,7 @@ async function main() {
   app.use("/api", (_req, res) => res.status(404).json({ error: "Endpoint inesistente." }));
 
   // Manifest dinamico: il nome dell'app segue quello impostato dall'admin
-  app.get("/manifest.webmanifest", async (_req, res) => {
+  app.get("/manifest.webmanifest", async (req, res) => {
     const s = await getSettings();
     res.type("application/manifest+json").setHeader("Cache-Control", "no-cache");
     res.send(JSON.stringify({
@@ -45,7 +45,8 @@ async function main() {
       short_name: s.businessName.replace(/^Toelettatura\s+/i, "").slice(0, 14) || "Fidelity",
       description: `La tessera fedeltà digitale di ${s.businessName}`,
       id: "/",
-      start_url: "/?source=pwa",
+      // con il pass del cliente l'app installata apre già la sua tessera (serve su iPhone)
+      start_url: /^\d+\.\d+\.[\w-]{32}$/.test(String(req.query.t ?? "")) ? `/?source=pwa&app=${req.query.t}` : "/?source=pwa",
       scope: "/",
       display: "standalone",
       orientation: "portrait",

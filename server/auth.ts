@@ -21,7 +21,30 @@ export async function getSessionSecret(): Promise<string> {
   return row.value;
 }
 
+let tokenKey: Buffer | null = null;
+const TOKEN_DAYS = 400;
+const sign = (payload: string) => crypto.createHmac("sha256", tokenKey!).update(payload).digest("base64url").slice(0, 32);
+
+/**
+ * Pass personale per l'app installata: va nello start_url del manifest, così su iPhone
+ * (dove l'app della schermata Home non vede i cookie di Safari) il cliente entra da solo.
+ */
+export function appLoginToken(customerId: number): string {
+  const payload = `${customerId}.${Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400}`;
+  return `${payload}.${sign(payload)}`;
+}
+
+export function verifyAppToken(token: string): number | null {
+  if (!tokenKey || !/^\d+\.\d+\.[\w-]{32}$/.test(token)) return null;
+  const [id, exp, sig] = token.split(".");
+  const expected = sign(`${id}.${exp}`);
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  if (Number(exp) * 1000 < Date.now()) return null;
+  return Number(id);
+}
+
 export function sessionMiddleware(secret: string) {
+  tokenKey = crypto.createHash("sha256").update(`app-login:${secret}`).digest();
   const PgStore = connectPg(session);
   return session({
     store: new PgStore({ pool, tableName: "sessions", createTableIfMissing: true }),

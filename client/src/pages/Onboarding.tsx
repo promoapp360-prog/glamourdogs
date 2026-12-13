@@ -24,7 +24,8 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
     const t = setTimeout(() => {
       const m = installMode();
       const typing = document.activeElement instanceof HTMLInputElement;
-      if (!touched.current && !typing && m !== "installed" && m !== "desktop" && !snoozed(INSTALL_SNOOZE)) setShowInstall(true);
+      // su iPhone l'invito arriva dopo l'iscrizione, così l'app installata si apre già sulla tessera
+      if (!touched.current && !typing && (m === "native" || m === "android-menu") && !snoozed(INSTALL_SNOOZE)) setShowInstall(true);
     }, 6000);
     return () => clearTimeout(t);
   }, []);

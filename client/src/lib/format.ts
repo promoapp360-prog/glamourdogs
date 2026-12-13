@@ -4,6 +4,12 @@ export function waLink(phone: string, text: string) {
   return `https://wa.me/${waDigits(phone)}?text=${encodeURIComponent(text)}`;
 }
 
+/** Testo WhatsApp: titolo in grassetto e messaggio sotto, come la notifica */
+export function waMessage(title: string, body: string) {
+  const t = title.trim();
+  return t ? `*${t}*\n${body}` : body;
+}
+
 export function relativeDays(iso: string | null): string {
   if (!iso) return "mai";
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);

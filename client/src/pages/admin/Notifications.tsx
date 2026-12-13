@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Play, RefreshCw, Send, Zap } from "lucide-react";
 import { api, type CustomerDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
-import { waLink } from "@/lib/format";
+import { waLink, waMessage } from "@/lib/format";
 import { RULE_IDS, RULE_META, TEMPLATE_VARS, type RuleConfig, type RuleId, type RulesConfig } from "@shared/rules";
 import { Spinner, toast } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
@@ -251,7 +251,7 @@ function RuleCard({ id, rules, onSaved }: { id: RuleId; rules: RulesConfig; onSa
                         </span>
                       </span>
                     </label>
-                    <a href={waLink(m.customer.phone, m.message)} target="_blank" rel="noopener" className="btn-wa mt-2 min-h-11 w-full text-sm">
+                    <a href={waLink(m.customer.phone, waMessage(m.title, m.message))} target="_blank" rel="noopener" className="btn-wa mt-2 min-h-11 w-full text-sm">
                       <WhatsAppIcon className="h-4 w-4" /> Invia su WhatsApp
                     </a>
                   </li>
