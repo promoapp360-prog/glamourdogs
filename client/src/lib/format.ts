@@ -12,6 +12,14 @@ export function waLink(phone: string, text: string) {
   return `https://api.whatsapp.com/send?${digits ? `phone=${digits}&` : ""}text=${msg}`;
 }
 
+/**
+ * Copia il messaggio negli appunti quando si apre WhatsApp: se l'app (es. WhatsApp per Mac)
+ * mostra il testo a metà, basta incollarlo.
+ */
+export async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
 /** Testo WhatsApp: titolo in grassetto e messaggio sotto, come la notifica */
 export function waMessage(title: string, body: string) {
   const t = title.trim();

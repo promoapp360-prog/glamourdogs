@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from "wouter";
 import { ArrowLeft, BellRing, CalendarClock, Check, Gift, Minus, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { api, type CustomerDTO, type NotificationDTO, type TransactionDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
-import { isoToLocalInput, timeAgo, waLink, waMessage } from "@/lib/format";
+import { copyText, isoToLocalInput, timeAgo, waLink, waMessage } from "@/lib/format";
 import { formatPhone } from "@shared/phone";
 import { formatRomeDateTime, romeWallTimeToDate } from "@shared/hours";
 import { DEFAULT_TEMPLATES, REMINDER_OPTIONS, renderTemplate, type MessageTemplate, type RulesConfig } from "@shared/rules";
@@ -144,7 +144,8 @@ export default function CustomerDetail() {
             <p className="mt-1 text-sm text-ink/80">{renderTemplate(tpl("conferma").text, ctx)}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button className="btn-primary min-h-11 text-sm" onClick={() => { setAskConfirm(false); openMessage(tpl("conferma")); }}><Send className="h-4 w-4" /> Invia avviso</button>
-              <a className="btn-wa min-h-11 text-sm" href={waLink(c.phone, waMessage(renderTemplate(tpl("conferma").title, ctx), renderTemplate(tpl("conferma").text, ctx)))} target="_blank" rel="noopener" onClick={() => setAskConfirm(false)}>
+              <a className="btn-wa min-h-11 text-sm" href={waLink(c.phone, waMessage(renderTemplate(tpl("conferma").title, ctx), renderTemplate(tpl("conferma").text, ctx)))} target="_blank" rel="noopener"
+                onClick={() => { copyText(waMessage(renderTemplate(tpl("conferma").title, ctx), renderTemplate(tpl("conferma").text, ctx))); setAskConfirm(false); }}>
                 <WhatsAppIcon className="h-4 w-4" /> WhatsApp</a>
             </div>
           </div>
@@ -308,8 +309,13 @@ function MessageSheet({ open, customer, hasPush, templates, preset, channel, onC
         {noAppt && <p className="rounded-2xl bg-gold-soft p-3 text-sm font-bold">Questo messaggio parla dell'appuntamento, ma {customer.firstName} non ne ha uno: fissalo prima nella scheda.</p>}
         {(() => {
           const wa = (
+            <div key="wa" className="space-y-2">
             <a key="wa" className={`btn-wa w-full ${noAppt ? "pointer-events-none opacity-50" : ""}`} href={waLink(customer.phone, waText)} target="_blank" rel="noopener"
-              onClick={() => onClose()}><WhatsAppIcon className="h-5 w-5" /> {channel === "wa" ? "Apri WhatsApp con questo messaggio" : "Invia su WhatsApp"}</a>
+              onClick={() => { copyText(waText).then((ok) => ok && toast("Messaggio copiato: se WhatsApp non lo mostra intero, incollalo (Cmd/Ctrl+V)")); onClose(); }}><WhatsAppIcon className="h-5 w-5" /> {channel === "wa" ? "Apri WhatsApp con questo messaggio" : "Invia su WhatsApp"}</a>
+            <button type="button" className="w-full py-2 text-sm font-bold text-plum" onClick={async () => toast(await copyText(waText) ? "Messaggio copiato ✓ Incollalo nella chat WhatsApp" : "Copia non riuscita", "ok")}>
+              Copia messaggio
+            </button>
+          </div>
           );
           const app = (
             <button key="app" className={channel === "wa" ? "btn-ghost w-full" : "btn-primary w-full"} disabled={busy || noAppt} onClick={async () => {
