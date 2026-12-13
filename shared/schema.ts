@@ -3,6 +3,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { WeekHours } from "./hours";
 import type { MessageTemplate, RulesConfig } from "./rules";
+import type { Service } from "./agenda";
 
 /** Impostazioni dell'attività: una sola riga (id = 1). */
 export const settings = pgTable("settings", {
@@ -24,6 +25,7 @@ export const settings = pgTable("settings", {
   adminPinHash: text("admin_pin_hash").notNull().default(""),
   rules: jsonb("rules").$type<RulesConfig>().notNull(),
   templates: jsonb("templates").$type<MessageTemplate[]>(),
+  services: jsonb("services").$type<Service[]>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -32,13 +34,20 @@ export const customers = pgTable("customers", {
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   phone: varchar("phone", { length: 20 }).notNull(),
+  /** Tutti i cani, per esteso ("Luna e Rocky"): è il testo usato in elenchi e messaggi */
   dogName: text("dog_name").notNull().default(""),
+  /** I cani uno per uno */
+  dogs: jsonb("dogs").$type<string[]>().notNull().default([]),
   points: integer("points").notNull().default(0),
   rewardsRedeemed: integer("rewards_redeemed").notNull().default(0),
   lastVisitAt: timestamp("last_visit_at", { withTimezone: true }),
   nextAppointmentAt: timestamp("next_appointment_at", { withTimezone: true }),
   /** Promemoria programmati: minuti prima dell'appuntamento (es. [30, 60, 120]) */
   reminderOffsets: jsonb("reminder_offsets").$type<number[]>().notNull().default([]),
+  /** Servizio del prossimo appuntamento (per i messaggi: variabile {servizio}) */
+  nextService: text("next_service").notNull().default(""),
+  /** Cane del prossimo appuntamento (vuoto = tutti) */
+  nextDog: text("next_dog").notNull().default(""),
   qrToken: varchar("qr_token", { length: 32 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -86,6 +95,23 @@ export const ruleDispatches = pgTable("rule_dispatches", {
   eventKey: text("event_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("rule_dispatch_uq").on(t.rule, t.customerId, t.eventKey)]);
+
+/** Agenda: ogni riga è un appuntamento. customers.nextAppointmentAt viene tenuto allineato al prossimo. */
+export const appointments = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  serviceId: varchar("service_id", { length: 40 }).notNull().default(""),
+  serviceName: text("service_name").notNull().default("Appuntamento"),
+  minutes: integer("minutes").notNull().default(60),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  dogName: text("dog_name").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  /** Quando il promemoria è stato mandato a mano (WhatsApp) */
+  remindedAt: timestamp("reminded_at", { withTimezone: true }),
+  status: varchar("status", { length: 12 }).notNull().default("booked"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("appointments_start_idx").on(t.startsAt), index("appointments_customer_idx").on(t.customerId)]);
+export type Appointment = typeof appointments.$inferSelect;
 
 /** Bacheca: avvisi in evidenza sulla tessera, gestiti dall'admin. Date in formato YYYY-MM-DD (ora italiana). */
 export const announcements = pgTable("announcements", {

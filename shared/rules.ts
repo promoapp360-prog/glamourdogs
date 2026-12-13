@@ -50,12 +50,13 @@ export const DEFAULT_RULES: RulesConfig = {
   },
 };
 
-export const TEMPLATE_VARS = ["{nome}", "{cognome}", "{cane}", "{punti}", "{mancanti}", "{premio}", "{ora_appuntamento}", "{data_appuntamento}", "{attivita}"];
+export const TEMPLATE_VARS = ["{nome}", "{cognome}", "{cane}", "{punti}", "{mancanti}", "{premio}", "{ora_appuntamento}", "{data_appuntamento}", "{servizio}", "{attivita}"];
 
 export interface TemplateContext {
   firstName: string; lastName: string; dogName: string; points: number;
   stampsRequired: number; reward: string; businessName: string;
   nextAppointmentAt: Date | string | null;
+  service?: string;
 }
 
 export function renderTemplate(tpl: string, c: TemplateContext): string {
@@ -67,6 +68,7 @@ export function renderTemplate(tpl: string, c: TemplateContext): string {
     nome: c.firstName, cognome: c.lastName, cane: c.dogName || "il tuo cane",
     punti: String(c.points), mancanti: String(missing), premio: c.reward,
     ora_appuntamento: time, data_appuntamento: date, attivita: c.businessName,
+    servizio: c.service || "appuntamento",
   };
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in map ? map[k] : m));
 }
@@ -85,7 +87,7 @@ export interface MessageTemplate { id: string; label: string; title: string; tex
 
 export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   { id: "conferma", label: "Conferma appuntamento", title: "Appuntamento confermato ✓",
-    text: "Ciao {nome}, ti confermiamo l'appuntamento di {data_appuntamento} alle {ora_appuntamento} per {cane}. A presto! 🐾" },
+    text: "Ciao {nome}, ti confermiamo l'appuntamento per {cane}: {servizio}, {data_appuntamento} alle {ora_appuntamento}. A presto! 🐾" },
   { id: "promemoria", label: "Promemoria appuntamento", title: "Promemoria appuntamento",
     text: "Ciao {nome}, ti ricordiamo l'appuntamento di {data_appuntamento} alle {ora_appuntamento} per {cane}. Ti aspettiamo!" },
   { id: "spostato", label: "Appuntamento spostato", title: "Appuntamento spostato",
@@ -95,3 +97,6 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   { id: "timbri", label: "Situazione timbri", title: "La tua tessera 🐾",
     text: "Ciao {nome}! Hai {punti} timbri sulla tua tessera {attivita}: ti mancano {mancanti} timbri al {premio}." },
 ];
+
+/** Testo di conferma usato prima dell'agenda: se è rimasto quello, viene aggiornato con {servizio} */
+export const OLD_CONFIRM_TEXT = "Ciao {nome}, ti confermiamo l'appuntamento di {data_appuntamento} alle {ora_appuntamento} per {cane}. A presto! 🐾";

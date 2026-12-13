@@ -9,7 +9,7 @@ import { AnnouncementCard, TONES } from "@/components/Announcements";
 import { Sheet, Spinner, toast } from "@/components/ui";
 
 type Draft = Omit<AnnouncementDTO, "id" | "createdAt"> & { id?: number };
-const SAMPLE = { id: 0, firstName: "Giulia", lastName: "", dogName: "Birba", phone: "", points: 7, rewardsRedeemed: 0, lastVisitAt: null, nextAppointmentAt: null, qrToken: "", createdAt: "" };
+const SAMPLE = { id: 0, firstName: "Giulia", lastName: "", dogName: "Birba", dogs: ["Birba"], phone: "", points: 7, rewardsRedeemed: 0, lastVisitAt: null, nextAppointmentAt: null, qrToken: "", createdAt: "" };
 const EMPTY: Draft = { title: "", body: "", tone: "viola", showWhatsapp: false, active: true, startsOn: null, endsOn: null, sortOrder: 0 };
 
 function status(a: AnnouncementDTO): { label: string; cls: string } {

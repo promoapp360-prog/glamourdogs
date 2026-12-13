@@ -64,9 +64,10 @@ export async function findMatches(rule: RuleId, now = new Date()): Promise<RuleM
   const cfg = s.rules[rule];
   return candidates.map(({ c, key }) => {
     const ctx = {
-      firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points,
+      firstName: c.firstName, lastName: c.lastName, points: c.points,
+      dogName: (rule === "dayBefore" || rule === "hoursBefore") && c.nextDog ? c.nextDog : c.dogName,
       stampsRequired: s.stampsRequired, reward: s.rewardDescription, businessName: s.businessName,
-      nextAppointmentAt: c.nextAppointmentAt,
+      nextAppointmentAt: c.nextAppointmentAt, service: c.nextService,
     };
     return {
       customer: c, eventKey: key,
@@ -130,9 +131,9 @@ export async function runScheduledReminders(now = new Date()): Promise<number> {
     }
     if (!fresh) continue;
     const ctx = {
-      firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points,
+      firstName: c.firstName, lastName: c.lastName, dogName: c.nextDog || c.dogName, points: c.points,
       stampsRequired: s.stampsRequired, reward: s.rewardDescription, businessName: s.businessName,
-      nextAppointmentAt: appt,
+      nextAppointmentAt: appt, service: c.nextService,
     };
     items.push({ customerId: c.id, title: renderTemplate(tpl.title, ctx), body: renderTemplate(tpl.text, ctx) });
   }

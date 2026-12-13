@@ -13,6 +13,8 @@ import { ADMIN_SESSION_MS, appLoginToken, rateLimit, requireAdmin, requireCustom
 import { getSettings, toPublic, updateSettings } from "./settings";
 import { getVapidPublicKey, sendToCustomers } from "./push";
 import { findMatches, runAutoRules, runScheduledReminders, sendRule } from "./rules-engine";
+import { agenda, setSingleAppointment } from "./agenda";
+import { joinDogs } from "@shared/agenda";
 
 export const api = Router();
 
@@ -24,11 +26,17 @@ function capitalize(s: string) {
   return s.trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 }
 
+/** Cani dal modulo: elenco (uno per riga) oppure il vecchio campo unico */
+function dogFields(dogs: string[] | undefined, dogName: string | undefined) {
+  const list = (dogs ?? (dogName ? [dogName] : [])).map(capitalize).filter(Boolean);
+  return { dogs: list, dogName: joinDogs(list) };
+}
+
 function publicCustomer(c: Customer) {
   return {
-    id: c.id, firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, phone: c.phone,
+    id: c.id, firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, dogs: c.dogs, phone: c.phone,
     points: c.points, rewardsRedeemed: c.rewardsRedeemed, lastVisitAt: c.lastVisitAt,
-    nextAppointmentAt: c.nextAppointmentAt, reminderOffsets: c.reminderOffsets, qrToken: c.qrToken, createdAt: c.createdAt,
+    nextAppointmentAt: c.nextAppointmentAt, nextService: c.nextService, reminderOffsets: c.reminderOffsets, qrToken: c.qrToken, createdAt: c.createdAt,
   };
 }
 
@@ -72,13 +80,13 @@ api.post("/auth/customer", rateLimit(30, 10 * 60_000), async (req, res) => {
     req.session.customerId = existing.id;
     return res.json({ status: "login", customer: publicCustomer(existing) });
   }
-  const { firstName, lastName, dogName, privacy } = parsed.data;
+  const { firstName, lastName, dogName, dogs, privacy } = parsed.data;
   if (!firstName || !lastName) {
     return res.json({ status: "needs_registration" });
   }
   if (!privacy) return fail(res, 400, "Per creare la tessera è necessario accettare l'informativa privacy.");
   const [created] = await db.insert(customers).values({
-    firstName: capitalize(firstName), lastName: capitalize(lastName), dogName: capitalize(dogName),
+    firstName: capitalize(firstName), lastName: capitalize(lastName), ...dogFields(dogs, dogName),
     phone, qrToken: newQrToken(),
   }).onConflictDoNothing().returning();
   const customer = created ?? (await db.select().from(customers).where(eq(customers.phone, phone)))[0];
@@ -226,7 +234,7 @@ admin.post("/customers", async (req, res) => {
   if (dup) return fail(res, 409, `Numero già registrato (${dup.firstName} ${dup.lastName}).`);
   const [c] = await db.insert(customers).values({
     firstName: capitalize(parsed.data.firstName), lastName: capitalize(parsed.data.lastName),
-    dogName: capitalize(parsed.data.dogName), phone, qrToken: newQrToken(),
+    ...dogFields(parsed.data.dogs, parsed.data.dogName), phone, qrToken: newQrToken(),
   }).returning();
   res.json(publicCustomer(c));
 });
@@ -256,18 +264,24 @@ admin.patch("/customers/:id", async (req, res) => {
   const patch: Partial<Customer> = {};
   if (d.firstName !== undefined) patch.firstName = capitalize(d.firstName);
   if (d.lastName !== undefined) patch.lastName = capitalize(d.lastName);
-  if (d.dogName !== undefined) patch.dogName = capitalize(d.dogName);
+  if (d.dogs !== undefined || d.dogName !== undefined) Object.assign(patch, dogFields(d.dogs, d.dogName));
   if (d.phone !== undefined) {
     const p = normalizePhone(d.phone);
     if (!p) return fail(res, 400, "Numero di telefono non valido.");
     patch.phone = p;
   }
   if (d.lastVisitAt !== undefined) patch.lastVisitAt = d.lastVisitAt ? new Date(d.lastVisitAt) : null;
-  if (d.nextAppointmentAt !== undefined) patch.nextAppointmentAt = d.nextAppointmentAt ? new Date(d.nextAppointmentAt) : null;
   if (d.reminderOffsets !== undefined) patch.reminderOffsets = [...new Set(d.reminderOffsets)].sort((a, b) => b - a);
   try {
-    const [c] = await db.update(customers).set(patch).where(eq(customers.id, idParam(req))).returning();
+    let [c] = Object.keys(patch).length
+      ? await db.update(customers).set(patch).where(eq(customers.id, idParam(req))).returning()
+      : await db.select().from(customers).where(eq(customers.id, idParam(req)));
     if (!c) return fail(res, 404, "Cliente non trovato.");
+    if (d.nextAppointmentAt !== undefined) {
+      // l'appuntamento vive in agenda: la scheda cliente viene riallineata da lì
+      await setSingleAppointment(c.id, d.nextAppointmentAt ? new Date(d.nextAppointmentAt) : null);
+      [c] = await db.select().from(customers).where(eq(customers.id, c.id));
+    }
     res.json(publicCustomer(c));
   } catch (e: any) {
     if (e?.code === "23505") return fail(res, 409, "Questo numero è già usato da un altro cliente.");
@@ -320,16 +334,18 @@ admin.post("/customers/:id/points", async (req, res) => {
   res.json(publicCustomer(c));
 });
 
+admin.use("/appointments", agenda);
+
 admin.get("/settings", async (_req, res) => {
   const s = await getSettings();
-  res.json({ ...toPublic(s), rules: s.rules, templates: s.templates ?? [], cronConfigured: !!process.env.CRON_SECRET });
+  res.json({ ...toPublic(s), rules: s.rules, templates: s.templates ?? [], services: s.services ?? [], cronConfigured: !!process.env.CRON_SECRET });
 });
 
 admin.put("/settings", async (req, res) => {
   const parsed = settingsUpdateSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, "Controlla i campi: " + parsed.error.issues.map((i) => i.path.join(".")).join(", "));
   const s = await updateSettings(parsed.data);
-  res.json({ ...toPublic(s), rules: s.rules, templates: s.templates ?? [] });
+  res.json({ ...toPublic(s), rules: s.rules, templates: s.templates ?? [], services: s.services ?? [] });
 });
 
 admin.post("/pin", async (req, res) => {
@@ -354,7 +370,7 @@ admin.post("/notify", async (req, res) => {
     const ctx = {
       firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points,
       stampsRequired: s.stampsRequired, reward: s.rewardDescription, businessName: s.businessName,
-      nextAppointmentAt: c.nextAppointmentAt,
+      nextAppointmentAt: c.nextAppointmentAt, service: c.nextService,
     };
     return { customerId: c.id, title: renderTemplate(title, ctx), body: renderTemplate(body, ctx) };
   });

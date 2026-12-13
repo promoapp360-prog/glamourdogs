@@ -5,7 +5,8 @@ import { db } from "./db";
 import { appKv, settings, type Settings } from "@shared/schema";
 import type { PublicSettings } from "@shared/api";
 import { DEFAULT_SETTINGS } from "./defaults";
-import { DEFAULT_RULES, DEFAULT_TEMPLATES, RULE_IDS, type RulesConfig } from "@shared/rules";
+import { DEFAULT_RULES, DEFAULT_TEMPLATES, OLD_CONFIRM_TEXT, RULE_IDS, type RulesConfig } from "@shared/rules";
+import { DEFAULT_SERVICES } from "@shared/agenda";
 
 let cache: Settings | null = null;
 
@@ -26,6 +27,12 @@ export async function ensureSettings(): Promise<Settings> {
     }
     if (!current.templates) {
       [current] = await db.update(settings).set({ templates: DEFAULT_TEMPLATES }).where(eq(settings.id, 1)).returning();
+    }
+    if (!current.services) {
+      // primo avvio con l'agenda: elenco servizi iniziale e conferma con il nome del servizio (se mai modificata)
+      const templates = (current.templates ?? []).map((t) =>
+        t.id === "conferma" && t.text === OLD_CONFIRM_TEXT ? { ...t, text: DEFAULT_TEMPLATES.find((d) => d.id === "conferma")!.text } : t);
+      [current] = await db.update(settings).set({ services: DEFAULT_SERVICES, templates }).where(eq(settings.id, 1)).returning();
     }
     if (!current.adminPinHash) current = await initPin(current);
     current = await syncPasswordSecret(current);

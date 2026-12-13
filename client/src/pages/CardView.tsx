@@ -160,6 +160,7 @@ export function CardView({ initial, onLogout, justJoined = false }: { initial: C
             <div>
               <p className="text-sm text-muted font-bold">Prossimo appuntamento</p>
               <p className="font-display text-lg font-semibold capitalize">{formatRomeDateTime(c.nextAppointmentAt)}</p>
+              {c.nextService && <p className="text-sm font-bold text-ink/80">{c.nextService}</p>}
             </div>
           </div>
         )}

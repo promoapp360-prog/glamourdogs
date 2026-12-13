@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Route, Switch, useLocation, useParams } from "wouter";
-import { BellRing, Lock, LogOut, Megaphone, Settings as SettingsIcon, Users } from "lucide-react";
+import { BellRing, CalendarDays, Lock, LogOut, Megaphone, Settings as SettingsIcon, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { Logo, Spinner, toast } from "@/components/ui";
@@ -9,6 +9,7 @@ import CustomerDetail from "./CustomerDetail";
 import Notifications from "./Notifications";
 import SettingsPage from "./SettingsPage";
 import Bacheca from "./Bacheca";
+import Agenda from "./Agenda";
 
 export default function Admin() {
   const [admin, setAdmin] = useState<boolean | null>(null);
@@ -71,10 +72,11 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const { settings } = useSettings();
   const [loc] = useLocation();
   const tabs = [
-    { href: "/", label: "Clienti", Icon: Users, active: loc === "/" || loc.startsWith("/cliente") },
+    { href: "/", label: "Agenda", Icon: CalendarDays, active: loc === "/" },
+    { href: "/clienti", label: "Clienti", Icon: Users, active: loc.startsWith("/client") },
     { href: "/bacheca", label: "Bacheca", Icon: Megaphone, active: loc.startsWith("/bacheca") },
     { href: "/avvisi", label: "Notifiche", Icon: BellRing, active: loc.startsWith("/avvisi") },
-    { href: "/impostazioni", label: "Impostazioni", Icon: SettingsIcon, active: loc.startsWith("/impostazioni") },
+    { href: "/impostazioni", label: "Altro", Icon: SettingsIcon, active: loc.startsWith("/impostazioni") },
   ];
   return (
     <div className="mx-auto min-h-dvh max-w-2xl pb-28">
@@ -83,7 +85,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           <Logo src={settings?.logoDataUrl} name={settings?.businessName ?? ""} size={36} />
           <div className="flex-1 min-w-0">
             <p className="font-display font-semibold leading-tight truncate">{settings?.businessName}</p>
-            <p className="text-xs text-cream/60">Gestione fidelity</p>
+            <p className="text-xs text-cream/60">Agenda e fidelity</p>
           </div>
           <button className="grid h-11 w-11 place-items-center rounded-xl hover:bg-white/10" aria-label="Esci" onClick={async () => {
             await api("/api/admin/logout", { body: {} }).catch(() => {});
@@ -93,13 +95,14 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <Switch>
-        <Route path="/" component={Customers} />
+        <Route path="/" component={Agenda} />
+        <Route path="/clienti" component={Customers} />
         <Route path="/cliente/:id" component={CustomerDetail} />
         <Route path="/c/:token" component={QrRedirect} />
         <Route path="/avvisi" component={Notifications} />
         <Route path="/bacheca" component={Bacheca} />
         <Route path="/impostazioni" component={SettingsPage} />
-        <Route><Customers /></Route>
+        <Route><Agenda /></Route>
       </Switch>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 backdrop-blur safe-bottom" aria-label="Sezioni">
@@ -107,7 +110,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           {tabs.map(({ href, label, Icon, active }) => (
             <Link key={href} href={href} className={`flex flex-1 flex-col items-center gap-0.5 pt-2.5 pb-1 text-xs font-bold ${active ? "text-plum" : "text-muted"}`}
               aria-current={active ? "page" : undefined}>
-              <span className={`grid h-8 w-14 place-items-center rounded-full ${active ? "bg-blush" : ""}`}><Icon className="h-5 w-5" /></span>
+              <span className={`grid h-8 w-12 place-items-center rounded-full ${active ? "bg-blush" : ""}`}><Icon className="h-5 w-5" /></span>
               {label}
             </Link>
           ))}

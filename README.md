@@ -82,3 +82,15 @@ migrations/  SQL generato da drizzle-kit, applicato all'avvio
 - Dati demo: clienti con cognome "Demo" (numeri fittizi `+39 333 000 00xx`) e un avviso di ESEMPIO in bacheca. Eliminali dall'area admin prima dell'uso reale (oppure avvia con `SEED_DEMO=false`).
 
 Realizzato da [PromoApp](https://promoapp.it).
+
+## Agenda appuntamenti
+
+Il gestionale si apre sull'**Agenda**: settimana, appuntamenti del giorno e il tasto «Prenota appuntamento»
+(cliente → servizio → giorno e ora → conferma, poi il messaggio WhatsApp già scritto).
+
+- **Servizi**: dieci già pronti, si cambiano in Altro → Servizi (nome, durata, prezzo facoltativo).
+- **Più cani per cliente**: alla prenotazione si sceglie per quale cane.
+- **Promemoria**: chi ha le notifiche attive lo riceve da solo; per gli altri l'Agenda mostra
+  «promemoria da mandare» con il tasto WhatsApp.
+- Dopo `npm run db:generate` eseguire sempre `python3 scripts/safe-migrations.py`
+  (rende le migrazioni ripetibili: su Replit la pubblicazione può aver già copiato tabelle e colonne).

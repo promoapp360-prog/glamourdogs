@@ -150,6 +150,43 @@ check("date incoerenti rifiutate", (await admin.req(`/api/admin/announcements/${
 await admin.req(`/api/admin/announcements/${annId}`, undefined, "DELETE");
 check("elimina avviso", !(await admin.req("/api/admin/announcements")).data.some((a: any) => a.id === annId));
 
+// Agenda: più cani, servizi, prenotazione, sovrapposizioni, fatto, annulla
+r = await admin.req("/api/admin/customers", { firstName: "bea", lastName: "verdi", phone: `+39 346 ${String(Date.now()).slice(-7)}`, dogs: ["luna", "rocky", " "] });
+check("cliente con due cani", r.data.dogs?.length === 2 && r.data.dogName === "Luna e Rocky", r.data);
+const beaId = r.data.id;
+const agendaCfg = (await admin.req("/api/admin/settings")).data;
+check("dieci servizi già pronti", agendaCfg.services.length === 10, agendaCfg.services?.length);
+const svc = agendaCfg.services[0];
+const when = new Date(Math.ceil(Date.now() / 3_600_000) * 3_600_000 + 26 * 3_600_000).toISOString();
+check("agenda protetta", (await anon.req("/api/admin/appointments?from=2030-01-01")).status === 401);
+r = await admin.req("/api/admin/appointments", { customerId: beaId, serviceId: svc.id, startsAt: when, dogName: "Luna", reminderOffsets: [120] });
+check("prenota appuntamento", r.data.id > 0 && r.data.serviceName === svc.name && r.data.dogName === "Luna", r.data);
+const apptId = r.data.id;
+let bea = (await admin.req(`/api/admin/customers/${beaId}`)).data.customer;
+check("scheda cliente allineata all'agenda", bea.nextAppointmentAt === when && bea.nextService === svc.name && bea.reminderOffsets[0] === 120, bea);
+r = await admin.req("/api/admin/appointments", { customerId: customerId, serviceId: svc.id, startsAt: when });
+check("orario occupato segnalato", r.status === 409 && r.data.conflicts?.[0]?.id === apptId, r.data);
+r = await admin.req("/api/admin/appointments", { customerId: customerId, serviceId: svc.id, startsAt: when, force: true });
+check("doppia prenotazione solo se confermata", r.data.id > 0);
+await admin.req(`/api/admin/appointments/${r.data.id}`, undefined, "DELETE");
+const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(when));
+r = await admin.req(`/api/admin/appointments?from=${dayKey}&to=${dayKey}`);
+check("appuntamento nella giornata giusta", r.data.some((a: any) => a.id === apptId) && r.data.every((a: any) => a.customer.firstName), r.data);
+r = await admin.req(`/api/admin/appointments/${apptId}`, { reminded: true }, "PATCH");
+check("promemoria segnato come mandato", !!r.data.remindedAt && r.data.autoReminder === false, r.data);
+const later = new Date(new Date(when).getTime() + 2 * 3_600_000).toISOString();
+r = await admin.req(`/api/admin/appointments/${apptId}`, { startsAt: later }, "PATCH");
+bea = (await admin.req(`/api/admin/customers/${beaId}`)).data.customer;
+check("sposta appuntamento (promemoria da rimandare)", r.data.startsAt === later && bea.nextAppointmentAt === later && r.data.remindedAt === null, r.data);
+r = await admin.req(`/api/admin/appointments/${apptId}`, { status: "done" }, "PATCH");
+bea = (await admin.req(`/api/admin/customers/${beaId}`)).data.customer;
+check("fatto: libera la scheda e segna la visita", r.data.status === "done" && bea.nextAppointmentAt === null && !!bea.lastVisitAt, bea);
+r = await admin.req("/api/admin/settings", { services: [{ id: "x1", name: "Bagno", minutes: 45, price: 25 }] }, "PUT");
+check("servizi modificabili", r.data.services.length === 1 && r.data.services[0].price === 25, r.data.services);
+await admin.req("/api/admin/settings", { services: agendaCfg.services }, "PUT");
+await admin.req(`/api/admin/customers/${beaId}`, undefined, "DELETE");
+check("eliminando il cliente spariscono i suoi appuntamenti", !(await admin.req(`/api/admin/appointments?from=${dayKey}&to=${dayKey}`)).data.some((a: any) => a.customerId === beaId));
+
 await admin.req(`/api/admin/customers/${customerId}`, undefined, "DELETE");
 console.log(failures ? `\n${failures} test FALLITI` : "\nTutti i test API superati ✔");
 process.exit(failures ? 1 : 0);

@@ -1,3 +1,4 @@
+import { DogsField, cleanDogs } from "@/components/DogsField";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { ArrowLeft, BellRing, CalendarClock, Check, Gift, Minus, Pencil, Plus, Send, Trash2, X } from "lucide-react";
@@ -36,7 +37,6 @@ export default function CustomerDetail() {
   const [msgOpen, setMsgOpen] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const [preset, setPreset] = useState<MessageTemplate | null>(null);
-  const [channel, setChannel] = useState<"app" | "wa">("app");
   const [askConfirm, setAskConfirm] = useState(false);
   const [cfg, setCfg] = useState<{ rules: RulesConfig; templates: MessageTemplate[] } | null>(null);
   useEffect(() => { api<{ rules: RulesConfig; templates: MessageTemplate[] }>("/api/admin/settings").then(setCfg).catch(() => {}); }, []);
@@ -49,7 +49,7 @@ export default function CustomerDetail() {
       setD(r);
       setAppt(isoToLocalInput(r.customer.nextAppointmentAt));
       setVisit(isoToLocalInput(r.customer.lastVisitAt));
-    } catch (e: any) { toast(e.message, "err"); navigate("/"); }
+    } catch (e: any) { toast(e.message, "err"); navigate("/clienti"); }
   }, [id, navigate]);
   useEffect(() => { load(); }, [load]);
 
@@ -75,27 +75,27 @@ export default function CustomerDetail() {
     catch (e: any) { toast(e.message, "err"); return false; }
     finally { setBusy(null); }
   }
-  const openMessage = (t: MessageTemplate | null, ch: "app" | "wa" = "app") => { setPreset(t); setChannel(ch); setMsgOpen(true); };
+  const openMessage = (t: MessageTemplate | null) => { setPreset(t); setMsgOpen(true); };
   const hasAppt = !!c.nextAppointmentAt && new Date(c.nextAppointmentAt) > new Date();
   const offsets = c.reminderOffsets ?? [];
 
   const ctx = {
     firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points, stampsRequired: total,
-    reward: settings.rewardDescription, businessName: settings.businessName, nextAppointmentAt: c.nextAppointmentAt,
+    reward: settings.rewardDescription, businessName: settings.businessName, nextAppointmentAt: c.nextAppointmentAt, service: c.nextService,
   };
   // messaggio proposto quando apri WhatsApp: si può cambiare scegliendone un altro
   const suggested = hasAppt ? tpl("conferma") : tpl("timbri");
 
   return (
     <div className="px-4 pt-3 space-y-4">
-      <Link href="/" className="inline-flex items-center gap-1.5 font-bold text-plum min-h-11"><ArrowLeft className="h-5 w-5" /> Clienti</Link>
+      <Link href="/clienti" className="inline-flex items-center gap-1.5 font-bold text-plum min-h-11"><ArrowLeft className="h-5 w-5" /> Clienti</Link>
 
       <section className="card p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-semibold leading-tight">{c.firstName} {c.lastName}</h1>
             {c.dogName && <p className="text-muted font-bold">🐾 {c.dogName}</p>}
-            <a href={`tel:${c.phone}`} className="text-plum font-bold tabular-nums">{formatPhone(c.phone)}</a>
+            <a href={`tel:${c.phone}`} className="inline-flex min-h-11 items-center text-plum font-bold tabular-nums">{formatPhone(c.phone)}</a>
           </div>
           <button onClick={() => setEditOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sand" aria-label="Modifica dati"><Pencil className="h-5 w-5" /></button>
         </div>
@@ -124,37 +124,22 @@ export default function CustomerDetail() {
       {/* Appuntamento e visita */}
       <section className="card p-5 space-y-4">
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><CalendarClock className="h-5 w-5 text-plum" /> Appuntamento</h2>
-        <div>
-          <label className="label" htmlFor="appt">Prossimo appuntamento</label>
-          <input id="appt" type="datetime-local" className="field" value={appt} onChange={(e) => setAppt(e.target.value)} />
-          <div className="mt-2 flex gap-2">
-            <button className="btn-primary flex-1" disabled={busy === "patch" || appt === isoToLocalInput(c.nextAppointmentAt)}
-              onClick={async () => { if (await patch({ nextAppointmentAt: localToIso(appt) }, "Appuntamento salvato ✓")) setAskConfirm(true); }}>
-              {c.nextAppointmentAt ? "Salva appuntamento" : "Fissa appuntamento"}</button>
-            {c.nextAppointmentAt && <button className="btn-ghost" onClick={() => { setAskConfirm(false); patch({ nextAppointmentAt: null }, "Appuntamento rimosso"); }}>Rimuovi</button>}
+        {hasAppt ? (
+          <div className="rounded-2xl bg-blush p-4">
+            <p className="text-sm font-bold text-muted">Prossimo appuntamento</p>
+            <p className="font-display text-xl leading-tight first-letter:uppercase">{formatRomeDateTime(c.nextAppointmentAt)}</p>
+            {c.nextService && <p className="font-bold text-ink/80">{c.nextService}</p>}
           </div>
-        </div>
-
-        {askConfirm && hasAppt && (
-          <div className="rounded-2xl bg-blush p-4 fade-in" role="status">
-            <div className="flex items-start justify-between gap-2">
-              <p className="font-bold">Mandi la conferma a {c.firstName}?</p>
-              <button className="-m-2 grid h-10 w-10 place-items-center rounded-xl text-muted" onClick={() => setAskConfirm(false)} aria-label="Non ora"><X className="h-4 w-4" /></button>
-            </div>
-            <p className="mt-1 text-sm text-ink/80">{renderTemplate(tpl("conferma").text, ctx)}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button className="btn-primary min-h-11 text-sm" onClick={() => { setAskConfirm(false); openMessage(tpl("conferma")); }}><Send className="h-4 w-4" /> Invia avviso</button>
-              <a className="btn-wa min-h-11 text-sm" href={waLink(c.phone, waMessage(renderTemplate(tpl("conferma").title, ctx), renderTemplate(tpl("conferma").text, ctx)))} target="_blank" rel="noopener"
-                onClick={() => { copyText(waMessage(renderTemplate(tpl("conferma").title, ctx), renderTemplate(tpl("conferma").text, ctx))); setAskConfirm(false); }}>
-                <WhatsAppIcon className="h-4 w-4" /> WhatsApp</a>
-            </div>
-          </div>
+        ) : (
+          <p className="text-sm text-muted">Nessun appuntamento in programma.</p>
         )}
+        <Link href={`/?cliente=${c.id}`} className="btn-primary w-full"><CalendarClock className="h-5 w-5" /> {hasAppt ? "Prenota un altro appuntamento" : "Prenota appuntamento"}</Link>
+        {hasAppt && <p className="-mt-2 text-center text-xs text-muted">Per spostarlo o annullarlo aprilo dall'<Link href="/" className="font-bold text-plum underline">Agenda</Link>.</p>}
 
         {hasAppt && (
           <div className="rounded-2xl border border-ink/10 p-4 space-y-3">
             <p className="flex items-center gap-2 font-bold"><BellRing className="h-5 w-5 text-plum" aria-hidden /> Promemoria al cliente</p>
-            <button className="btn-primary w-full min-h-12" onClick={() => openMessage(tpl("promemoria"))}><Send className="h-4 w-4" /> Invia notifica adesso</button>
+            <button className="btn-primary w-full min-h-12" onClick={() => openMessage(tpl("promemoria"))}><Send className="h-4 w-4" /> Invia promemoria adesso</button>
             <div>
               <p className="label mb-2">Programma promemoria automatico</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Quando ricordare l'appuntamento">
@@ -202,9 +187,9 @@ export default function CustomerDetail() {
       </section>
 
       {/* Contatto */}
-      <section className="grid grid-cols-2 gap-2">
-        <button className="btn-ghost min-h-14" onClick={() => openMessage(null)}><Send className="h-5 w-5" /> Avviso</button>
-        <button className="btn-wa min-h-14" onClick={() => openMessage(suggested, "wa")}><WhatsAppIcon className="h-5 w-5" /> WhatsApp</button>
+      <section>
+        <button className="btn-primary w-full min-h-14" onClick={() => openMessage(suggested)}><Send className="h-5 w-5" /> Invia un messaggio</button>
+        <p className="mt-1.5 text-center text-xs text-muted">Scegli il testo una volta sola, poi decidi se mandarlo come notifica o su WhatsApp.</p>
       </section>
 
       {/* Storico */}
@@ -241,37 +226,48 @@ export default function CustomerDetail() {
         if (!confirm(`Eliminare definitivamente la tessera di ${c.firstName} ${c.lastName}? L'operazione non si può annullare.`)) return;
         await api(`/api/admin/customers/${c.id}`, { method: "DELETE" });
         toast("Cliente eliminato");
-        navigate("/");
+        navigate("/clienti");
       }}><Trash2 className="h-4 w-4" /> Elimina cliente</button>
 
       <EditSheet open={editOpen} customer={c} onClose={() => setEditOpen(false)} onSave={async (body) => { await patch(body, "Dati aggiornati ✓"); setEditOpen(false); }} />
-      <MessageSheet open={msgOpen} customer={c} hasPush={d.pushDevices > 0} templates={templates} preset={preset} channel={channel} onClose={() => setMsgOpen(false)} onSent={load} />
+      <MessageSheet open={msgOpen} customer={c} hasPush={d.pushDevices > 0} templates={templates} preset={preset} onClose={() => setMsgOpen(false)} onSent={load} />
     </div>
   );
 }
 
-function EditSheet({ open, customer, onClose, onSave }: { open: boolean; customer: CustomerDTO; onClose: () => void; onSave: (b: Record<string, string>) => void }) {
-  const [f, setF] = useState({ firstName: "", lastName: "", phone: "", dogName: "" });
-  useEffect(() => { if (open) setF({ firstName: customer.firstName, lastName: customer.lastName, phone: customer.phone, dogName: customer.dogName }); }, [open, customer]);
+function EditSheet({ open, customer, onClose, onSave }: { open: boolean; customer: CustomerDTO; onClose: () => void; onSave: (b: Record<string, unknown>) => void }) {
+  const [f, setF] = useState({ firstName: "", lastName: "", phone: "" });
+  const [dogs, setDogs] = useState<string[]>([""]);
+  useEffect(() => {
+    if (!open) return;
+    setF({ firstName: customer.firstName, lastName: customer.lastName, phone: customer.phone });
+    setDogs(customer.dogs?.length ? customer.dogs : [customer.dogName]);
+  }, [open, customer]);
   return (
     <Sheet open={open} onClose={onClose} title="Modifica cliente">
-      <form className="space-y-3 pb-2" onSubmit={(e) => { e.preventDefault(); onSave(f); }}>
-        {(["firstName", "lastName", "phone", "dogName"] as const).map((k) => (
+      <form className="space-y-3 pb-2" onSubmit={(e) => { e.preventDefault(); onSave({ ...f, dogs: cleanDogs(dogs) }); }}>
+        {(["firstName", "lastName", "phone"] as const).map((k) => (
           <div key={k}>
-            <label className="label" htmlFor={`e-${k}`}>{{ firstName: "Nome", lastName: "Cognome", phone: "Telefono", dogName: "Nome del cane" }[k]}</label>
+            <label className="label" htmlFor={`e-${k}`}>{{ firstName: "Nome", lastName: "Cognome", phone: "Cellulare" }[k]}</label>
             <input id={`e-${k}`} className="field" value={f[k]} type={k === "phone" ? "tel" : "text"} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
           </div>
         ))}
+        <DogsField dogs={dogs} onChange={setDogs} id="e-dog" />
         <button className="btn-primary w-full">Salva</button>
       </form>
     </Sheet>
   );
 }
 
-function MessageSheet({ open, customer, hasPush, templates, preset, channel, onClose, onSent }: {
+/**
+ * Un solo messaggio, due modi di recapitarlo: notifica nell'app (se il cliente le ha attivate arriva
+ * sul telefono) oppure WhatsApp. In evidenza c'è il canale che arriva di sicuro a questo cliente.
+ */
+function MessageSheet({ open, customer, hasPush, templates, preset, onClose, onSent }: {
   open: boolean; customer: CustomerDTO; hasPush: boolean; templates: MessageTemplate[]; preset: MessageTemplate | null;
-  channel: "app" | "wa"; onClose: () => void; onSent: () => void;
+  onClose: () => void; onSent: () => void;
 }) {
+  const channel: "app" | "wa" = hasPush ? "app" : "wa";
   const [title, setTitle] = useState("Un messaggio per te 🐾");
   const [body, setBody] = useState("Ciao {nome}, ");
   const [busy, setBusy] = useState(false);
@@ -284,13 +280,13 @@ function MessageSheet({ open, customer, hasPush, templates, preset, channel, onC
   const render = (t: string) => settings ? renderTemplate(t, {
     firstName: customer.firstName, lastName: customer.lastName, dogName: customer.dogName, points: customer.points,
     stampsRequired: settings.stampsRequired, reward: settings.rewardDescription, businessName: settings.businessName,
-    nextAppointmentAt: customer.nextAppointmentAt,
+    nextAppointmentAt: customer.nextAppointmentAt, service: customer.nextService,
   }) : t;
   const preview = render(body);
   const waText = waMessage(render(title), preview);
   const noAppt = !customer.nextAppointmentAt && APPT_VARS.test(title + body);
   return (
-    <Sheet open={open} onClose={onClose} title={channel === "wa" ? `WhatsApp a ${customer.firstName}` : `Avviso a ${customer.firstName}`}>
+    <Sheet open={open} onClose={onClose} title={`Messaggio a ${customer.firstName}`}>
       <div className="space-y-3 pb-2">
         {templates.length > 0 && (
           <div>
@@ -298,7 +294,7 @@ function MessageSheet({ open, customer, hasPush, templates, preset, channel, onC
             <div className="-mx-1 flex flex-wrap gap-1.5">
               {templates.map((t) => (
                 <button key={t.id} type="button" onClick={() => { setTitle(t.title); setBody(t.text); }}
-                  className={`chip min-h-9 px-3.5 text-sm ${body === t.text ? "bg-plum text-cream" : "bg-sand text-ink/80 hover:bg-blush"}`}>{t.label}</button>
+                  className={`chip min-h-11 px-4 text-sm ${body === t.text ? "bg-plum text-cream" : "bg-sand text-ink/80 hover:bg-blush"}`}>{t.label}</button>
               ))}
             </div>
           </div>
@@ -306,13 +302,14 @@ function MessageSheet({ open, customer, hasPush, templates, preset, channel, onC
         <div><label className="label" htmlFor="m-title">Titolo</label><input id="m-title" className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <div><label className="label" htmlFor="m-body">Messaggio</label><textarea id="m-body" rows={4} className="field py-3" value={body} onChange={(e) => setBody(e.target.value)} /></div>
         <p className="rounded-2xl bg-sand p-3 text-sm"><b>{render(title)}</b><br />{preview}</p>
-        {noAppt && <p className="rounded-2xl bg-gold-soft p-3 text-sm font-bold">Questo messaggio parla dell'appuntamento, ma {customer.firstName} non ne ha uno: fissalo prima nella scheda.</p>}
+        {noAppt && <p className="rounded-2xl bg-gold-soft p-3 text-sm font-bold">Questo messaggio parla dell'appuntamento, ma {customer.firstName} non ne ha uno: prenotalo prima in Agenda.</p>}
+        <p className="text-sm font-bold text-muted">{hasPush ? `${customer.firstName} ha le notifiche attive: gli arriva sul telefono.` : `${customer.firstName} non ha attivato le notifiche: meglio WhatsApp.`}</p>
         {(() => {
           const wa = (
             <div key="wa" className="space-y-2">
-            <a key="wa" className={`btn-wa w-full ${noAppt ? "pointer-events-none opacity-50" : ""}`} href={waLink(customer.phone, waText)} target="_blank" rel="noopener"
-              onClick={() => { copyText(waText).then((ok) => ok && toast("Messaggio copiato: se WhatsApp non lo mostra intero, incollalo (Cmd/Ctrl+V)")); onClose(); }}><WhatsAppIcon className="h-5 w-5" /> {channel === "wa" ? "Apri WhatsApp con questo messaggio" : "Invia su WhatsApp"}</a>
-            <button type="button" className="w-full py-2 text-sm font-bold text-plum" onClick={async () => toast(await copyText(waText) ? "Messaggio copiato ✓ Incollalo nella chat WhatsApp" : "Copia non riuscita", "ok")}>
+            <a className={`${channel === "wa" ? "btn-wa" : "btn-ghost"} w-full ${noAppt ? "pointer-events-none opacity-50" : ""}`} href={waLink(customer.phone, waText)} target="_blank" rel="noopener"
+              onClick={() => { copyText(waText).then((ok) => ok && toast("Messaggio copiato: se WhatsApp non lo mostra intero, incollalo (Cmd/Ctrl+V)")); onClose(); }}><WhatsAppIcon className="h-5 w-5" /> Invia su WhatsApp</a>
+            <button type="button" className="w-full min-h-11 text-sm font-bold text-plum" onClick={async () => toast(await copyText(waText) ? "Messaggio copiato ✓ Incollalo nella chat WhatsApp" : "Copia non riuscita", "ok")}>
               Copia messaggio
             </button>
           </div>
@@ -322,10 +319,10 @@ function MessageSheet({ open, customer, hasPush, templates, preset, channel, onC
               setBusy(true);
               try {
                 const r = await api<{ pushDelivered: number }>("/api/admin/notify", { body: { target: "selected", customerIds: [customer.id], title, body } });
-                toast(r.pushDelivered ? "Inviato: campanella + push ✓" : "Inviato nella campanella ✓");
+                toast(r.pushDelivered ? "Notifica inviata sul telefono ✓" : "Messo nella campanella della tessera ✓");
                 onSent(); onClose();
               } catch (e: any) { toast(e.message, "err"); } finally { setBusy(false); }
-            }}><Send className="h-5 w-5" /> {channel === "wa" ? "Invia invece come notifica" : `Invia ${hasPush ? "push + in-app" : "in-app"}`}</button>
+            }}><Send className="h-5 w-5" /> {hasPush ? "Invia notifica sul telefono" : "Metti nella campanella della tessera"}</button>
           );
           return channel === "wa" ? [wa, app] : [app, wa];
         })()}

@@ -7,10 +7,12 @@ import { DAY_NAMES, type WeekHours } from "@shared/hours";
 import type { PublicSettings } from "@shared/api";
 import type { MessageTemplate, RulesConfig } from "@shared/rules";
 import { AppointmentReminders, TemplatesEditor } from "./MessageTexts";
+import { ServicesEditor } from "./ServicesEditor";
+import { DEFAULT_SERVICES, type Service } from "@shared/agenda";
 import { QrCode } from "@/components/QrCode";
 import { Logo, Spinner, toast } from "@/components/ui";
 
-type Form = Omit<PublicSettings, "hours"> & { hours: WeekHours; rules: RulesConfig; templates: MessageTemplate[] };
+type Form = Omit<PublicSettings, "hours"> & { hours: WeekHours; rules: RulesConfig; templates: MessageTemplate[]; services: Service[] };
 
 /** Ridimensiona l'immagine caricata a max 256px e la converte in data URL */
 function resizeImage(file: File): Promise<string> {
@@ -102,7 +104,7 @@ export default function SettingsPage() {
               <li key={d} className="rounded-2xl border border-ink/10 p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold">{d}</span>
-                  <label className="flex items-center gap-2 text-sm font-bold">
+                  <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
                     <input type="checkbox" className="h-5 w-5 accent-plum" checked={slots.length === 0} onChange={(e) => {
                       const hours = [...f.hours];
                       hours[day] = e.target.checked ? [] : [{ open: "09:00", close: "13:00" }];
@@ -121,7 +123,7 @@ export default function SettingsPage() {
                   </div>
                 ))}
                 {slots.length > 0 && slots.length < 3 && (
-                  <button className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-plum" onClick={() => {
+                  <button className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-plum" onClick={() => {
                     const hours = [...f.hours]; hours[day] = [...slots, { open: "15:30", close: "19:30" }]; set("hours", hours);
                   }}><Plus className="h-4 w-4" /> Aggiungi fascia oraria</button>
                 )}
@@ -135,6 +137,8 @@ export default function SettingsPage() {
         {text("stampsRequired", "Timbri necessari per il premio", { type: "number", min: 3, max: 30, inputMode: "numeric" })}
         {text("rewardDescription", "Descrizione del premio", {}, "Es. Bagno Omaggio, Taglio unghie gratis…")}
       </Section>
+
+      <ServicesEditor services={f.services?.length ? f.services : DEFAULT_SERVICES} onSaved={(services) => setF((cur) => cur && { ...cur, services })} />
 
       <div className="pt-2">
         <h2 className="px-1 font-display text-xl font-semibold text-plum">Testi degli avvisi</h2>

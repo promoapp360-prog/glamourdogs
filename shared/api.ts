@@ -5,6 +5,7 @@ export const registerSchema = z.object({
   firstName: z.string().trim().max(60).optional().default(""),
   lastName: z.string().trim().max(60).optional().default(""),
   dogName: z.string().trim().max(60).optional().default(""),
+  dogs: z.array(z.string().trim().max(40)).max(8).optional(),
   privacy: z.boolean().optional(),
 });
 
@@ -36,6 +37,12 @@ export const settingsUpdateSchema = z.object({
   whatsappTemplate: z.string().trim().max(300),
   logoDataUrl: z.string().max(400_000).refine((s) => s === "" || s.startsWith("data:image/"), "Logo non valido"),
   rules: z.object({ inactive: ruleSchema, nearReward: ruleSchema, dayBefore: ruleSchema, hoursBefore: ruleSchema }),
+  services: z.array(z.object({
+    id: z.string().trim().min(1).max(40),
+    name: z.string().trim().min(1).max(60),
+    minutes: z.number().int().min(5).max(480),
+    price: z.number().min(0).max(9999).nullable(),
+  })).min(1).max(40),
   templates: z.array(z.object({
     id: z.string().trim().min(1).max(40),
     label: z.string().trim().min(1).max(40),
@@ -48,6 +55,7 @@ export const customerUpdateSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
   lastName: z.string().trim().max(60),
   dogName: z.string().trim().max(60),
+  dogs: z.array(z.string().trim().max(40)).max(8),
   phone: z.string().trim().min(6),
   lastVisitAt: z.string().datetime({ offset: true }).nullable(),
   nextAppointmentAt: z.string().datetime({ offset: true }).nullable(),
@@ -90,3 +98,22 @@ export interface PublicSettings {
   /** Indirizzo pubblico dell'app (dominio del cliente), usato nei QR code */
   publicUrl: string;
 }
+
+export const appointmentCreateSchema = z.object({
+  customerId: z.number().int(),
+  serviceId: z.string().max(40),
+  startsAt: z.string().datetime({ offset: true }),
+  notes: z.string().trim().max(300).optional().default(""),
+  dogName: z.string().trim().max(120).optional(),
+  reminderOffsets: z.array(z.number().int().min(5).max(10080)).max(6).optional(),
+  force: z.boolean().optional(),
+});
+export const appointmentUpdateSchema = z.object({
+  serviceId: z.string().max(40),
+  startsAt: z.string().datetime({ offset: true }),
+  notes: z.string().trim().max(300),
+  dogName: z.string().trim().max(120),
+  reminded: z.boolean(),
+  status: z.enum(["booked", "done", "cancelled"]),
+  force: z.boolean(),
+}).partial();

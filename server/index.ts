@@ -9,6 +9,7 @@ import { ensureSettings, getSettings } from "./settings";
 import { initPush } from "./push";
 import { startScheduler } from "./rules-engine";
 import { seedDemo } from "./seed";
+import { backfillAppointments } from "./agenda";
 
 const isProd = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT) || 5000;
@@ -18,6 +19,7 @@ async function main() {
   await ensureSettings();
   await initPush();
   if (process.env.SEED_DEMO !== "false") await seedDemo();
+  await backfillAppointments();
 
   const app = express();
   const server = http.createServer(app);

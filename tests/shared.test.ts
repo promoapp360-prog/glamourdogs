@@ -59,3 +59,19 @@ describe("renderTemplate", () => {
     expect(renderTemplate("{boh}", { firstName: "", lastName: "", dogName: "", points: 0, stampsRequired: 10, reward: "", businessName: "", nextAppointmentAt: null })).toBe("{boh}");
   });
 });
+
+import fs from "node:fs";
+import path from "node:path";
+describe("migrazioni", () => {
+  // Su Replit la pubblicazione può aver già creato tabelle/colonne in produzione: ogni migrazione deve essere ripetibile
+  it("sono tutte ripetibili (IF NOT EXISTS)", () => {
+    const dir = path.resolve(__dirname, "../migrations");
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql"))) {
+      const sql = fs.readFileSync(path.join(dir, f), "utf8");
+      expect(sql, f).not.toMatch(/CREATE TABLE "(?!IF)/);
+      expect(sql, f).not.toMatch(/CREATE (UNIQUE )?INDEX "/);
+      expect(sql, f).not.toMatch(/ADD COLUMN "/);
+      expect(sql.replace(/DO \$\$ BEGIN ALTER TABLE[^$]+\$\$;/g, ""), f).not.toMatch(/ADD CONSTRAINT/);
+    }
+  });
+});

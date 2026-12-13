@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { Plus, ScanLine, Search, UserPlus } from "lucide-react";
+import { DogsField, cleanDogs } from "@/components/DogsField";
 import { api, type CustomerDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { relativeDays } from "@/lib/format";
@@ -113,15 +114,16 @@ export default function Customers() {
 }
 
 function AddCustomer({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (c: CustomerDTO) => void }) {
-  const [f, setF] = useState({ firstName: "", lastName: "", phone: "", dogName: "" });
+  const [f, setF] = useState({ firstName: "", lastName: "", phone: "" });
+  const [dogs, setDogs] = useState<string[]>([""]);
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      const c = await api<CustomerDTO>("/api/admin/customers", { body: f });
+      const c = await api<CustomerDTO>("/api/admin/customers", { body: { ...f, dogs: cleanDogs(dogs) } });
       toast("Cliente creato ✓");
-      setF({ firstName: "", lastName: "", phone: "", dogName: "" });
+      setF({ firstName: "", lastName: "", phone: "" }); setDogs([""]);
       onCreated(c);
     } catch (err: any) { toast(err.message, "err"); }
     finally { setBusy(false); }
@@ -134,8 +136,8 @@ function AddCustomer({ open, onClose, onCreated }: { open: boolean; onClose: () 
     <Sheet open={open} onClose={onClose} title="Nuovo cliente">
       <form onSubmit={submit} className="space-y-3 pb-2">
         <div className="grid grid-cols-2 gap-3">{field("firstName", "Nome", { required: true })}{field("lastName", "Cognome")}</div>
-        {field("phone", "Telefono", { type: "tel", inputMode: "tel", required: true })}
-        {field("dogName", "Nome del cane")}
+        {field("phone", "Cellulare", { type: "tel", inputMode: "tel", required: true })}
+        <DogsField dogs={dogs} onChange={setDogs} id="n-dog" />
         <button className="btn-primary w-full" disabled={busy}>{busy ? <Spinner className="h-5 w-5" /> : "Crea tessera"}</button>
       </form>
     </Sheet>

@@ -1,3 +1,4 @@
+import { DogsField, cleanDogs } from "@/components/DogsField";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Phone } from "lucide-react";
 import { api, type CustomerDTO } from "@/lib/api";
@@ -14,7 +15,8 @@ type Resp = { status: "login" | "registered" | "needs_registration"; customer?: 
 export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boolean) => void }) {
   const { settings } = useSettings();
   const [mode, setMode] = useState<"register" | "login">("register");
-  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", dogName: "", privacy: false });
+  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", privacy: false });
+  const [dogs, setDogs] = useState<string[]>([""]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showInstall, setShowInstall] = useState(false);
@@ -39,7 +41,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
     setError("");
     setBusy(true);
     try {
-      const body = mode === "login" ? { phone: form.phone } : form;
+      const body = mode === "login" ? { phone: form.phone } : { ...form, dogs: cleanDogs(dogs) };
       const r = await api<Resp>("/api/auth/customer", { body });
       if (r.status === "needs_registration") {
         setMode("register");
@@ -114,10 +116,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
 
           {mode === "register" && (
             <>
-              <div>
-                <label className="label" htmlFor="dogName">Nome del cane <span className="font-normal text-muted">(facoltativo)</span></label>
-                <input id="dogName" className="field" placeholder="Es. Birba" value={form.dogName} onChange={set("dogName")} />
-              </div>
+              <DogsField dogs={dogs} onChange={setDogs} optional />
               <label className="flex items-start gap-3 text-sm leading-snug cursor-pointer">
                 <input type="checkbox" className="mt-0.5 h-5 w-5 accent-plum shrink-0" checked={form.privacy} onChange={set("privacy")} />
                 <span>Ho letto l'<a href="/privacy" className="font-bold text-plum underline" target="_blank">informativa privacy</a> e acconsento all'uso dei miei dati per la gestione della tessera e degli avvisi.</span>

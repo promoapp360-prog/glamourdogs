@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(message: string, public status: number) { super(message); }
+  constructor(message: string, public status: number, public data: any = null) { super(message); }
 }
 
 export async function api<T = unknown>(url: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -15,14 +15,14 @@ export async function api<T = unknown>(url: string, opts: { method?: string; bod
     throw new ApiError("Connessione assente. Controlla la rete e riprova.", 0);
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError((data as any)?.error ?? "Qualcosa è andato storto.", res.status);
+  if (!res.ok) throw new ApiError((data as any)?.error ?? "Qualcosa è andato storto.", res.status, data);
   return data as T;
 }
 
 export interface CustomerDTO {
-  id: number; firstName: string; lastName: string; dogName: string; phone: string;
+  id: number; firstName: string; lastName: string; dogName: string; dogs: string[]; phone: string;
   points: number; rewardsRedeemed: number; lastVisitAt: string | null; nextAppointmentAt: string | null;
-  reminderOffsets?: number[]; qrToken: string; createdAt: string; hasPush?: boolean;
+  reminderOffsets?: number[]; nextService?: string; qrToken: string; createdAt: string; hasPush?: boolean;
 }
 
 export interface NotificationDTO {
