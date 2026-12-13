@@ -33,6 +33,13 @@ async function main() {
   app.use(express.json({ limit: "1mb" }));
   app.use(sessionMiddleware(await getSessionSecret()));
 
+  // Versione pubblicata: le app già aperte/installate la confrontano con la loro e si aggiornano
+  let appVersion = "dev";
+  if (isProd) {
+    try { appVersion = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "dist/public/version.json"), "utf8")).version; } catch { /* build vecchia */ }
+  }
+  app.get("/api/version", (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.json({ version: appVersion }); });
+
   app.use("/api", api);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Endpoint inesistente." }));
 
