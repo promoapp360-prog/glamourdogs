@@ -10,7 +10,8 @@ import { QrCode } from "@/components/QrCode";
 import { InfoSection } from "@/components/InfoSection";
 import { InstallBanner, PushBanner } from "@/components/Banners";
 import { AnnouncementsBoard } from "@/components/Announcements";
-import { InstallPopup, PushPopup, INSTALL_SNOOZE, PUSH_SNOOZE } from "@/components/InstallPopup";
+import { INSTALL_SNOOZE, PUSH_SNOOZE } from "@/components/InstallPopup";
+import { InstallBar, PushBar } from "@/components/NudgeBar";
 import { getPushState, installMode, snoozed } from "@/lib/pwa";
 import { Footer, Logo, PawIcon, Sheet, toast } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
@@ -51,7 +52,7 @@ export function CardView({ initial, onLogout, justJoined = false }: { initial: C
       if (mode !== "installed" && mode !== "desktop" && (justJoined || !snoozed(INSTALL_SNOOZE))) return setPopup("install");
       const ps = await getPushState();
       if (ps === "off" && !snoozed(PUSH_SNOOZE)) setPopup("push");
-    }, justJoined ? 3400 : 1500);
+    }, justJoined ? 3400 : 2500);
     return () => clearTimeout(t);
   }, [justJoined]);
 
@@ -86,6 +87,8 @@ export function CardView({ initial, onLogout, justJoined = false }: { initial: C
 
   if (!settings) return null;
   const c = me.customer;
+  // la barra sta sopra al pulsante WhatsApp fisso
+  const barBottom = settings.whatsapp ? "bottom-[calc(env(safe-area-inset-bottom,0px)+88px)]" : "bottom-3 safe-bottom";
   const qrValue = `${settings.publicUrl || location.origin}/admin/c/${c.qrToken}`;
   const waText = renderTemplate(settings.whatsappTemplate || "Ciao! Vorrei prenotare un appuntamento.", {
     firstName: c.firstName, lastName: c.lastName, dogName: c.dogName, points: c.points,
@@ -196,8 +199,8 @@ export function CardView({ initial, onLogout, justJoined = false }: { initial: C
         </div>
       )}
 
-      {popup === "install" && <InstallPopup onClose={() => setPopup(null)} />}
-      {popup === "push" && <PushPopup onClose={() => setPopup(null)} onChange={() => setPushKey((k) => k + 1)} />}
+      {popup === "install" && <InstallBar bottomClass={barBottom} onClose={() => setPopup(null)} />}
+      {popup === "push" && <PushBar bottomClass={barBottom} onClose={() => setPopup(null)} onChange={() => setPushKey((k) => k + 1)} />}
 
       <Sheet open={qrOpen} onClose={() => setQrOpen(false)} title="La tua tessera">
         <div className="flex flex-col items-center gap-4 pb-4 text-center">

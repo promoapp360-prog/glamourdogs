@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Phone } from "lucide-react";
 import { api, type CustomerDTO } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
-import { InstallBanner } from "@/components/Banners";
 import { Footer, Logo, PawIcon, Spinner } from "@/components/ui";
 import { OpenBadge } from "@/components/InfoSection";
 import { AnnouncementsBoard } from "@/components/Announcements";
-import { InstallPopup, INSTALL_SNOOZE } from "@/components/InstallPopup";
+import { INSTALL_SNOOZE } from "@/components/InstallPopup";
+import { InstallBar } from "@/components/NudgeBar";
 import { installMode, snoozed } from "@/lib/pwa";
 
 type Resp = { status: "login" | "registered" | "needs_registration"; customer?: CustomerDTO };
@@ -25,7 +25,7 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
       const m = installMode();
       const typing = document.activeElement instanceof HTMLInputElement;
       if (!touched.current && !typing && m !== "installed" && m !== "desktop" && !snoozed(INSTALL_SNOOZE)) setShowInstall(true);
-    }, 4000);
+    }, 6000);
     return () => clearTimeout(t);
   }, []);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -132,10 +132,9 @@ export function Onboarding({ onLogged }: { onLogged: (c: CustomerDTO, isNew: boo
         </form>
 
         {settings && <AnnouncementsBoard settings={settings} />}
-        <InstallBanner />
       </main>
       <Footer legalName={settings?.legalName ?? ""} vat={settings?.vatNumber ?? ""} />
-      {showInstall && <InstallPopup onClose={() => setShowInstall(false)} />}
+      {showInstall && <InstallBar onClose={() => setShowInstall(false)} />}
     </div>
   );
 }

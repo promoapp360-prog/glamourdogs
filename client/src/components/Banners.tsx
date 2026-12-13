@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { BellRing, Download, Share, SquarePlus, X } from "lucide-react";
-import { canPromptInstall, enablePush, getPushState, isIOS, isStandalone, onInstallAvailable, promptInstall, type PushState } from "@/lib/pwa";
+import { BellRing, Download, EllipsisVertical, Share, SquarePlus, X } from "lucide-react";
+import { canPromptInstall, enablePush, getPushState, isAndroid, isInAppBrowser, isIOS, isStandalone, onInstallAvailable, promptInstall, type PushState } from "@/lib/pwa";
 import { toast } from "./ui";
 
 const DISMISS_KEY = "gd.install.dismissed";
@@ -12,7 +12,8 @@ export function InstallBanner({ compact = false }: { compact?: boolean }) {
 
   if (isStandalone() || dismissed) return null;
   const ios = isIOS();
-  if (!ios && !canInstall) return null;
+  const androidMenu = !ios && !canInstall && isAndroid() && !isInAppBrowser();
+  if (!ios && !canInstall && !androidMenu) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now() + 3 * 86_400_000));
@@ -40,6 +41,17 @@ export function InstallBanner({ compact = false }: { compact?: boolean }) {
           <li className="flex items-center gap-2.5 rounded-2xl bg-white/80 p-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink/5"><SquarePlus className="h-4.5 w-4.5" /></span>
             <span>Seleziona <b>«Aggiungi alla schermata Home»</b></span>
+          </li>
+        </ol>
+      ) : androidMenu ? (
+        <ol className="mt-3 space-y-2 text-sm">
+          <li className="flex items-center gap-2.5 rounded-2xl bg-white/80 p-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink/5"><EllipsisVertical className="h-4.5 w-4.5" /></span>
+            <span>Tocca i <b>tre puntini</b> in alto a destra</span>
+          </li>
+          <li className="flex items-center gap-2.5 rounded-2xl bg-white/80 p-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink/5"><Download className="h-4.5 w-4.5" /></span>
+            <span>Scegli <b>«Installa app»</b> o <b>«Aggiungi a schermata Home»</b></span>
           </li>
         </ol>
       ) : (

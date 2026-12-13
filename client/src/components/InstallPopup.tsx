@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, BellRing, CalendarClock, Check, Copy, Download, EllipsisVertical, Gift, Share, SquarePlus, X } from "lucide-react";
-import { enablePush, installMode, onInstallAvailable, promptInstall, snooze, type InstallMode, type PushState } from "@/lib/pwa";
+import { installMode, onInstallAvailable, promptInstall, snooze, type InstallMode } from "@/lib/pwa";
 import { useSettings } from "@/lib/settings";
-import { Spinner, toast } from "./ui";
+import { toast } from "./ui";
 
 export const INSTALL_SNOOZE = "gd.popup.install";
 export const PUSH_SNOOZE = "gd.popup.push";
@@ -136,37 +136,5 @@ function InAppHelp() {
         try { await navigator.clipboard.writeText(location.origin); setCopied(true); } catch { toast("Copia non riuscita", "err"); }
       }}>{copied ? <><Check className="h-4 w-4" /> Link copiato</> : <><Copy className="h-4 w-4" /> Copia il link</>}</button>
     </div>
-  );
-}
-
-/** Popup per attivare le notifiche push (la richiesta del telefono parte dal tocco sul pulsante) */
-export function PushPopup({ onClose, onChange }: { onClose: () => void; onChange?: (s: PushState) => void }) {
-  const [busy, setBusy] = useState(false);
-  const later = () => { snooze(PUSH_SNOOZE, 3); onClose(); };
-  return (
-    <Modal onClose={later} label="Attiva le notifiche">
-      <div className="text-center">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-gold text-white shadow-lg"><BellRing className="h-8 w-8" /></span>
-        <p className="mt-3 font-display text-2xl">Attiva le notifiche</p>
-        <p className="mt-1 text-muted">Così non perdi un appuntamento e sai subito quando il tuo premio è pronto.</p>
-      </div>
-      <div className="mt-4 space-y-2 rounded-2xl bg-sand/70 p-3 text-sm">
-        <p className="flex gap-2"><span>🔔</span><span>«Ciao Giulia, ti aspettiamo oggi alle 15:30 con Birba.»</span></p>
-        <p className="flex gap-2"><span>🎁</span><span>«Ti manca 1 solo timbro al tuo Bagno Omaggio!»</span></p>
-      </div>
-      <button className="btn-primary mt-4 w-full text-lg min-h-14" disabled={busy} onClick={async () => {
-        setBusy(true);
-        try {
-          const s = await enablePush();
-          onChange?.(s);
-          if (s === "on") toast("Notifiche attivate ✓");
-          else if (s === "denied") toast("Notifiche bloccate: puoi riattivarle dalle impostazioni del telefono", "err");
-          onClose();
-        } catch (e: any) {
-          toast(e?.message ?? "Impossibile attivare le notifiche", "err");
-        } finally { setBusy(false); }
-      }}>{busy ? <Spinner className="h-5 w-5" /> : <><BellRing className="h-5 w-5" /> Sì, avvisami</>}</button>
-      <button className="mt-2 w-full py-3 text-sm font-bold text-muted" onClick={later}>Non ora</button>
-    </Modal>
   );
 }
