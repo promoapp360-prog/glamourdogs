@@ -1,7 +1,15 @@
 import { waDigits } from "@shared/phone";
 
+/**
+ * Link WhatsApp con messaggio già scritto.
+ * Usiamo direttamente api.whatsapp.com (non wa.me): il reindirizzamento di wa.me riscrive il testo
+ * (spazi in "+", emoji rotte) e l'app WhatsApp per computer poi tronca il messaggio.
+ */
 export function waLink(phone: string, text: string) {
-  return `https://wa.me/${waDigits(phone)}?text=${encodeURIComponent(text)}`;
+  const digits = waDigits(phone);
+  // codifica anche ' ! ( ) * che alcune versioni dell'app leggono male
+  const msg = encodeURIComponent(text.normalize("NFC")).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `https://api.whatsapp.com/send?${digits ? `phone=${digits}&` : ""}text=${msg}`;
 }
 
 /** Testo WhatsApp: titolo in grassetto e messaggio sotto, come la notifica */
